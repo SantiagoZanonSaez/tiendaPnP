@@ -53,7 +53,7 @@ export function CartDrawer({ locale, t }: { locale: Locale; t: Dictionary }) {
                     <img
                       src={resolveMediaUrl(item.coverImageUrl)}
                       alt={title}
-                      className="h-16 w-14 shrink-0 rounded-lg border border-[var(--border-warm)] object-cover"
+                      className="h-16 w-16 shrink-0 rounded-lg border border-[var(--border-warm)] object-cover"
                     />
                     <div className="min-w-0 flex-1">
                       <Link

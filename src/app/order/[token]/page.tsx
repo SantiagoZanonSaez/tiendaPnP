@@ -133,7 +133,7 @@ export default async function OrderSuccessPage({
                       <img
                         src={resolveMediaUrl(item.game.coverImageUrl)}
                         alt={title}
-                        className="h-14 w-12 rounded-lg border border-[var(--border-warm)] object-cover"
+                        className="h-14 w-14 rounded-lg border border-[var(--border-warm)] object-cover"
                       />
                         <Link
                           href={`/games/${item.game.slug}`}

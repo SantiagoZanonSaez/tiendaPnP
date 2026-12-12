@@ -50,7 +50,7 @@ export function GameCard({
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-      <Link href={`/games/${game.slug}`} className="relative block aspect-[4/3] overflow-hidden bg-[var(--bg-linen)]">
+      <Link href={`/games/${game.slug}`} className="relative block aspect-square overflow-hidden bg-[var(--bg-linen)]">
         <img
           src={resolveMediaUrl(game.coverImageUrl)}
           alt={title}

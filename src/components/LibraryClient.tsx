@@ -242,7 +242,7 @@ export function LibraryClient({
                   >
                     <Link
                       href={`/games/${entry.game.slug}`}
-                      className="aspect-[16/10] overflow-hidden bg-[var(--bg-linen)]"
+                      className="aspect-square overflow-hidden bg-[var(--bg-linen)]"
                     >
                       <img
                         src={resolveMediaUrl(entry.game.coverImageUrl)}
@@ -438,7 +438,7 @@ export function LibraryClient({
                         <img
                           src={resolveMediaUrl(g.coverImageUrl)}
                           alt={title}
-                          className="h-16 w-14 shrink-0 rounded-lg border border-[var(--border-warm)] object-cover"
+                          className="h-16 w-16 shrink-0 rounded-lg border border-[var(--border-warm)] object-cover"
                         />
                         <div className="min-w-0">
                           <Link

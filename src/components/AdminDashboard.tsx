@@ -989,7 +989,7 @@ export function AdminDashboard({
                       <img
                         src={resolveMediaUrl(g.coverImageUrl)}
                         alt={g.titleEs}
-                        className="h-10 w-9 rounded-md border border-[var(--border-warm)] object-cover"
+                        className="h-10 w-10 rounded-md border border-[var(--border-warm)] object-cover"
                       />
                       <div>
                         <p className="font-display font-bold text-[var(--ink)]">

@@ -19,7 +19,7 @@ export function GameGallery({
 
   return (
     <div className="space-y-3">
-      <div className="aspect-[4/3] overflow-hidden rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-linen)] shadow-sm">
+      <div className="aspect-square overflow-hidden rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-linen)] shadow-sm">
         {current && (
           <img
             src={current}
@@ -36,7 +36,7 @@ export function GameGallery({
               key={src + idx}
               type="button"
               onClick={() => setSelected(idx)}
-              className={`aspect-[4/3] overflow-hidden rounded-xl border-2 transition ${
+              className={`aspect-square overflow-hidden rounded-xl border-2 transition ${
                 selected === idx
                   ? "border-[var(--accent-terracotta)] shadow-xs"
                   : "border-transparent opacity-75 hover:opacity-100"
