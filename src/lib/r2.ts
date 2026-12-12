@@ -171,8 +171,9 @@ export async function listR2Objects(prefix = ""): Promise<R2ListedObject[]> {
 }
 
 export function getPublicMediaUrl(fileKey: string): string {
-  const base = process.env.R2_PUBLIC_MEDIA_URL?.replace(/\/+$/, "");
-  if (base) {
+  const base = process.env.R2_PUBLIC_MEDIA_URL?.trim().replace(/\/+$/, "");
+  // Private R2 S3 API endpoints (*.r2.cloudflarestorage.com) cannot be fetched directly by browsers
+  if (base && !base.includes(".r2.cloudflarestorage.com")) {
     return `${base}/${fileKey}`;
   }
   const cleanKey = fileKey.replace(/^\/+/, "");

@@ -5,34 +5,50 @@ const LOCAL_SAMPLE_COVERS = new Set([
   "/covers/crypt-of-ashes.svg",
 ]);
 
+const MEDIA_PREFIXES = ["covers/", "media/", "herobanner/", "game-content/"];
+
+function toProxyMediaPath(key: string): string {
+  return `/api/media/${key
+    .replace(/^\/+/, "")
+    .split("/")
+    .map((segment) => encodeURIComponent(segment))
+    .join("/")}`;
+}
+
 /**
- * Resolves cover/gallery URLs so R2 keys such as "covers/foo.avif" or "/covers/foo.avif"
- * are served via /api/media/covers/foo.avif, while preserving external URLs and local demo SVGs.
+ * Resolves cover/gallery/banner URLs so R2 keys and private *.r2.cloudflarestorage.com URLs
+ * are served via /api/media/..., while preserving public CDN URLs and local demo SVGs.
  */
 export function resolveMediaUrl(url: string): string {
   const trimmed = url.trim();
   if (!trimmed) return trimmed;
-  if (
-    trimmed.startsWith("http://") ||
-    trimmed.startsWith("https://") ||
-    trimmed.startsWith("/api/media/")
-  ) {
+  if (trimmed.startsWith("/api/media/") || LOCAL_SAMPLE_COVERS.has(trimmed)) {
     return trimmed;
   }
-  if (LOCAL_SAMPLE_COVERS.has(trimmed)) {
+
+  if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+    try {
+      const parsed = new URL(trimmed);
+      if (parsed.hostname.endsWith(".r2.cloudflarestorage.com")) {
+        const pathNoSlash = decodeURIComponent(parsed.pathname).replace(/^\/+/, "");
+        const matchedPrefix = MEDIA_PREFIXES.find((prefix) =>
+          pathNoSlash.includes(prefix)
+        );
+        if (matchedPrefix) {
+          const idx = pathNoSlash.indexOf(matchedPrefix);
+          return toProxyMediaPath(pathNoSlash.slice(idx));
+        }
+        return toProxyMediaPath(pathNoSlash);
+      }
+    } catch {
+      // Return original URL if parsing fails
+    }
     return trimmed;
   }
+
   const cleanKey = trimmed.replace(/^\/+/, "");
-  if (
-    cleanKey.startsWith("covers/") ||
-    cleanKey.startsWith("media/") ||
-    cleanKey.startsWith("herobanner/") ||
-    cleanKey.startsWith("game-content/")
-  ) {
-    return `/api/media/${cleanKey
-      .split("/")
-      .map((segment) => encodeURIComponent(segment))
-      .join("/")}`;
+  if (MEDIA_PREFIXES.some((prefix) => cleanKey.startsWith(prefix))) {
+    return toProxyMediaPath(cleanKey);
   }
   return trimmed;
 }
