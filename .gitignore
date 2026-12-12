@@ -16,6 +16,7 @@
 # next.js
 /.next/
 /out/
+dist/
 
 # production
 /build
@@ -39,3 +40,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Variables de entorno y secretos
+.env
+.env.local
+.env.development.local
+.env.production.local

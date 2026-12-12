@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+  <rect width="800" height="600" fill="#a8442a"/>
+  <rect x="36" y="36" width="728" height="528" rx="18" fill="none" stroke="#f7f2e8" stroke-width="4" opacity="0.8"/>
+  <rect x="235" y="130" width="145" height="215" rx="14" transform="rotate(-10 307 237)" fill="#f7f2e8" stroke="#241c16" stroke-width="4"/>
+  <rect x="330" y="120" width="145" height="215" rx="14" fill="#fffdf9" stroke="#241c16" stroke-width="4"/>
+  <rect x="420" y="135" width="145" height="215" rx="14" transform="rotate(10 492 242)" fill="#efe7d7" stroke="#241c16" stroke-width="4"/>
+  <circle cx="402" cy="227" r="34" fill="#2e5a44"/>
+  <text x="400" y="475" text-anchor="middle" font-family="Georgia,serif" font-size="40" font-weight="700" fill="#fffdf9">GUILD EXPRESS</text>
+  <text x="400" y="516" text-anchor="middle" font-family="sans-serif" font-size="18" letter-spacing="4" fill="#f7f2e8">18-CARD MICROGAME</text>
+</svg>

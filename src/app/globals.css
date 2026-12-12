@@ -1,26 +1,37 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --bg-paper: #f7f2e8;
+  --bg-card: #fffdf9;
+  --bg-linen: #efe7d7;
+  --ink: #241c16;
+  --ink-muted: #65574a;
+  --border-warm: #dfd4c2;
+  --accent-terracotta: #a8442a;
+  --accent-terracotta-dark: #8c3620;
+  --accent-forest: #2e5a44;
+  --accent-brass: #b78128;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-background: var(--bg-paper);
+  --color-foreground: var(--ink);
+  --font-sans: var(--font-sans-ui);
+  --font-serif: var(--font-serif-display);
+  --font-mono: var(--font-mono-code);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--bg-paper);
+  color: var(--ink);
+  font-family: var(--font-sans-ui), system-ui, sans-serif;
+  background-image: radial-gradient(
+    rgba(168, 68, 42, 0.04) 1px,
+    transparent 1px
+  );
+  background-size: 24px 24px;
+}
+
+.font-display {
+  font-family: var(--font-serif-display), Georgia, serif;
 }

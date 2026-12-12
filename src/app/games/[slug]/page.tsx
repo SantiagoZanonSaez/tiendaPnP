@@ -1,0 +1,199 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import {
+  ArrowLeft,
+  Clock,
+  FileArchive,
+  FileText,
+  Layers,
+  Scissors,
+  Users,
+} from "lucide-react";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/prisma";
+import { getDictionary } from "@/lib/i18n/server";
+import { formatBytes, formatUsd } from "@/lib/format";
+import { GameGallery } from "@/components/GameGallery";
+import { GamePurchaseActions } from "@/components/GamePurchaseActions";
+
+export const dynamic = "force-dynamic";
+
+export default async function GameDetailPage({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const [{ locale, t }, session] = await Promise.all([getDictionary(), auth()]);
+
+  const game = await prisma.game.findUnique({
+    where: { slug },
+  });
+
+  if (!game || (!game.published && session?.user?.role !== "ADMIN")) {
+    notFound();
+  }
+
+  const ownedEntry = session?.user?.id
+    ? await prisma.libraryEntry.findUnique({
+        where: {
+          userId_gameId: {
+            userId: session.user.id,
+            gameId: game.id,
+          },
+        },
+        select: { id: true },
+      })
+    : null;
+
+  const title = locale === "en" ? game.titleEn : game.titleEs;
+  const tagline = locale === "en" ? game.taglineEn : game.taglineEs;
+  const description = locale === "en" ? game.descriptionEn : game.descriptionEs;
+  const components = locale === "en" ? game.componentsEn : game.componentsEs;
+  const playersLabel =
+    game.minPlayers === game.maxPlayers
+      ? `${game.minPlayers}`
+      : `${game.minPlayers}–${game.maxPlayers}`;
+
+  return (
+    <div className="mx-auto max-w-6xl px-4 py-8">
+      <Link
+        href="/"
+        className="mb-6 inline-flex items-center gap-1.5 text-sm font-medium text-[var(--ink-muted)] transition hover:text-[var(--accent-terracotta)]"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        {t.game.backToCatalog}
+      </Link>
+
+      <div className="grid gap-10 lg:grid-cols-12">
+        {/* Left: Image Gallery */}
+        <div className="lg:col-span-6">
+          <GameGallery
+            images={[game.coverImageUrl, ...game.galleryUrls]}
+            title={title}
+          />
+        </div>
+
+        {/* Right: Info & Purchase */}
+        <div className="space-y-6 lg:col-span-6">
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full bg-[var(--bg-linen)] px-3 py-1 text-xs font-semibold text-[var(--ink)]">
+                {t.categories[game.category]}
+              </span>
+              <span className="rounded-full border border-[var(--border-warm)] px-3 py-1 font-mono text-xs text-[var(--ink-muted)]">
+                {t.game.version} {game.fileVersion}
+              </span>
+            </div>
+
+            <div className="mt-3 flex items-start justify-between gap-4">
+              <h1 className="font-display text-3xl font-bold text-[var(--ink)] sm:text-4xl">
+                {title}
+              </h1>
+              <span
+                className={`shrink-0 rounded-xl px-3.5 py-1.5 font-mono text-xl font-bold ${
+                  game.priceCents === 0
+                    ? "bg-[var(--accent-forest)]/15 text-[var(--accent-forest)]"
+                    : "bg-[var(--bg-linen)] text-[var(--ink)]"
+                }`}
+              >
+                {formatUsd(game.priceCents, locale)}
+              </span>
+            </div>
+
+            <p className="mt-2 text-base text-[var(--ink-muted)]">{tagline}</p>
+          </div>
+
+          {/* PnP Specs Grid */}
+          <div className="grid grid-cols-2 gap-3 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] p-4 sm:grid-cols-3">
+            <div className="space-y-0.5">
+              <span className="flex items-center gap-1 text-xs text-[var(--ink-muted)]">
+                <Users className="h-3.5 w-3.5 text-[var(--accent-terracotta)]" />
+                {t.game.players}
+              </span>
+              <p className="font-semibold text-sm text-[var(--ink)]">{playersLabel}</p>
+            </div>
+            <div className="space-y-0.5">
+              <span className="flex items-center gap-1 text-xs text-[var(--ink-muted)]">
+                <Clock className="h-3.5 w-3.5 text-[var(--accent-terracotta)]" />
+                {t.game.duration}
+              </span>
+              <p className="font-semibold text-sm text-[var(--ink)]">
+                {game.playTimeMin}–{game.playTimeMax} {t.game.minutes}
+              </p>
+            </div>
+            <div className="space-y-0.5">
+              <span className="flex items-center gap-1 text-xs text-[var(--ink-muted)]">
+                <Scissors className="h-3.5 w-3.5 text-[var(--accent-terracotta)]" />
+                {t.game.craftDifficulty}
+              </span>
+              <p className="font-semibold text-sm text-[var(--ink)]">
+                {t.difficulty[game.craftDifficulty]}
+              </p>
+            </div>
+            <div className="space-y-0.5">
+              <span className="flex items-center gap-1 text-xs text-[var(--ink-muted)]">
+                <FileText className="h-3.5 w-3.5 text-[var(--accent-terracotta)]" />
+                {t.game.pages}
+              </span>
+              <p className="font-semibold text-sm text-[var(--ink)]">
+                {game.pageCount} págs · {game.paperFormat}
+              </p>
+            </div>
+            <div className="space-y-0.5">
+              <span className="flex items-center gap-1 text-xs text-[var(--ink-muted)]">
+                <Layers className="h-3.5 w-3.5 text-[var(--accent-terracotta)]" />
+                {t.game.minAge}
+              </span>
+              <p className="font-semibold text-sm text-[var(--ink)]">
+                {game.minAge}+ {t.game.years}
+              </p>
+            </div>
+            <div className="space-y-0.5">
+              <span className="flex items-center gap-1 text-xs text-[var(--ink-muted)]">
+                <FileArchive className="h-3.5 w-3.5 text-[var(--accent-terracotta)]" />
+                {t.game.deliverable}
+              </span>
+              <p className="truncate font-mono text-xs font-medium text-[var(--ink)]">
+                {game.fileName || "PNP Bundle"} ({formatBytes(game.fileSizeBytes)})
+              </p>
+            </div>
+          </div>
+
+          <GamePurchaseActions
+            game={{
+              id: game.id,
+              slug: game.slug,
+              titleEs: game.titleEs,
+              titleEn: game.titleEn,
+              priceCents: game.priceCents,
+              coverImageUrl: game.coverImageUrl,
+              fileVersion: game.fileVersion,
+            }}
+            owned={Boolean(ownedEntry)}
+            isLoggedIn={Boolean(session?.user)}
+            t={t}
+          />
+
+          <div className="rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] p-5 space-y-4">
+            <div>
+              <h2 className="font-display text-lg font-bold text-[var(--ink)]">
+                {locale === "es" ? "Sobre este juego" : "About this game"}
+              </h2>
+              <p className="mt-2 whitespace-pre-line text-sm leading-relaxed text-[var(--ink-muted)]">
+                {description}
+              </p>
+            </div>
+
+            <div className="border-t border-[var(--border-warm)] pt-4">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-[var(--ink)]">
+                {t.game.componentsNeeded}
+              </h3>
+              <p className="mt-1 text-sm text-[var(--ink-muted)]">{components}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}

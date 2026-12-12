@@ -1,0 +1,241 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum GameCategory {
+  STRATEGY
+  CARD_GAME
+  ROLL_AND_WRITE
+  SOLO
+  PARTY
+  COOP
+  ADVENTURE
+  FAMILY
+}
+
+enum CraftDifficulty {
+  EASY
+  MEDIUM
+  HARD
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+enum PaymentProvider {
+  STRIPE
+  PAYPAL
+  FREE
+  CODE
+}
+
+enum LibrarySource {
+  PURCHASE
+  FREE
+  REDEEM_CODE
+  CLAIMED_GUEST
+}
+
+model User {
+  id              String         @id @default(cuid())
+  name            String?
+  email           String         @unique
+  emailVerified   DateTime?
+  image           String?
+  passwordHash    String?
+  role            UserRole       @default(USER)
+  preferredLocale String         @default("es")
+  accounts        Account[]
+  sessions        Session[]
+  orders          Order[]
+  library         LibraryEntry[]
+  downloadLogs    DownloadLog[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+model Game {
+  id              String          @id @default(cuid())
+  slug            String          @unique
+  published       Boolean         @default(false)
+  featured        Boolean         @default(false)
+  priceCents      Int             @default(0)
+  category        GameCategory    @default(STRATEGY)
+  minPlayers      Int             @default(1)
+  maxPlayers      Int             @default(4)
+  playTimeMin     Int             @default(20)
+  playTimeMax     Int             @default(45)
+  minAge          Int             @default(10)
+  craftDifficulty CraftDifficulty @default(EASY)
+  pageCount       Int             @default(12)
+  paperFormat     String          @default("A4 / US Letter")
+
+  titleEs       String
+  titleEn       String
+  taglineEs     String
+  taglineEn     String
+  descriptionEs String          @db.Text
+  descriptionEn String          @db.Text
+  componentsEs  String
+  componentsEn  String
+
+  coverImageUrl String
+  galleryUrls   String[]        @default([])
+
+  // Single consolidated deliverable stored privately in R2 (or local dev fallback)
+  fileKey       String?
+  fileName      String?
+  fileSizeBytes Int?
+  fileVersion   String          @default("1.0")
+  fileUpdatedAt DateTime?
+
+  orderItems    OrderItem[]
+  libraryItems  LibraryEntry[]
+  redeemCodes   RedeemCode[]
+  downloadLogs  DownloadLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([published, category])
+  @@index([published, featured])
+}
+
+model Order {
+  id                String          @id @default(cuid())
+  orderNumber       String          @unique
+  userId            String?
+  buyerEmail        String
+  buyerName         String?
+  status            OrderStatus     @default(PENDING)
+  provider          PaymentProvider
+  providerSessionId String?         @unique
+  providerPaymentId String?
+  currency          String          @default("USD")
+  totalCents        Int
+  locale            String          @default("es")
+  guestAccessToken  String          @unique
+  claimedAt         DateTime?
+
+  user         User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+  items        OrderItem[]
+  libraryItems LibraryEntry[]
+  downloadLogs DownloadLog[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([buyerEmail, status])
+  @@index([userId, createdAt])
+}
+
+model OrderItem {
+  id                String @id @default(cuid())
+  orderId           String
+  gameId            String
+  priceCents        Int
+  gameTitleSnapshot String
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  game  Game  @relation(fields: [gameId], references: [id], onDelete: Restrict)
+
+  @@unique([orderId, gameId])
+}
+
+model LibraryEntry {
+  id          String        @id @default(cuid())
+  userId      String
+  gameId      String
+  orderId     String?
+  acquiredVia LibrarySource @default(PURCHASE)
+
+  user  User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  game  Game   @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  order Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  createdAt DateTime @default(now())
+
+  @@unique([userId, gameId])
+  @@index([userId, createdAt])
+}
+
+model RedeemCode {
+  id        String    @id @default(cuid())
+  code      String    @unique
+  gameId    String
+  maxUses   Int       @default(1)
+  usedCount Int       @default(0)
+  active    Boolean   @default(true)
+  expiresAt DateTime?
+
+  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+}
+
+model DownloadLog {
+  id        String   @id @default(cuid())
+  gameId    String
+  userId    String?
+  orderId   String?
+  source    String   // "LIBRARY" | "GUEST_TOKEN"
+  createdAt DateTime @default(now())
+
+  game  Game   @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  user  User?  @relation(fields: [userId], references: [id], onDelete: SetNull)
+  order Order? @relation(fields: [orderId], references: [id], onDelete: SetNull)
+
+  @@index([gameId, createdAt])
+}

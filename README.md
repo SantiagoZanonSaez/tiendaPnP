@@ -1,36 +1,39 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# MesaCraft PnP — Tienda Digital Print & Play
 
-## Getting Started
+Tienda de juegos de mesa **Print & Play** bilingüe (**ES / EN**) con precios en **USD ($)**, compra como invitado y biblioteca personal de usuario.
 
-First, run the development server:
+## Stack Tecnológico
+- **Next.js 16 (App Router + TypeScript + Tailwind CSS v4)**
+- **PostgreSQL + Prisma ORM v7** (`@prisma/adapter-pg`)
+- **Auth.js v5** (Email/Contraseña + Google OAuth + Magic Link opcional)
+- **Stripe + PayPal REST v2** (checkout multi-pasarela y webhooks)
+- **Cloudflare R2** (descargas privadas con URLs prefirmadas y subida directa desde `/admin`)
+- **Resend** (emails de confirmación con enlace de descarga y reclamación para invitados)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
+## Configuración rápida
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+1. Copia `.env.example` a `.env` y completa tus credenciales (al menos `DATABASE_URL` y `AUTH_SECRET`):
+   ```bash
+   cp .env.example .env
+   ```
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+2. Genera el cliente de Prisma, sincroniza el esquema y carga los datos de ejemplo:
+   ```bash
+   npm run db:generate
+   npm run db:push
+   npm run db:seed
+   ```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+3. Inicia el servidor de desarrollo:
+   ```bash
+   npm run dev
+   ```
 
-## Learn More
+## Cuentas y datos de prueba (tras `npm run db:seed`)
+- **Administrador (`/admin`)**: `admin@mesacraft.local` / `admin1234`
+- **Jugador (`/library`)**: `player@mesacraft.local` / `player1234`
+- **Código promocional de prueba**: `PNP-WELCOME-2026` (desbloquea *Bastión del Solsticio*)
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Notas de desarrollo local
+- Si **Cloudflare R2** aún no está configurado, los juegos semilla usan claves `sample://` y generan un PDF Print & Play de demostración al descargar.
+- Si **Resend** no está configurado, los enlaces de compra para invitados se registran en la consola del servidor.

@@ -1,69 +1,134 @@
-import Image from "next/image";
+import Link from "next/link";
+import { BookOpen, Compass, Printer, Scissors, ShieldCheck } from "lucide-react";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/prisma";
+import { getDictionary } from "@/lib/i18n/server";
+import { CatalogBrowser } from "@/components/CatalogBrowser";
+import type { PublicGame } from "@/components/GameCard";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function HomePage() {
+  const [{ locale, t }, session] = await Promise.all([getDictionary(), auth()]);
+
+  const [games, libraryEntries] = await Promise.all([
+    prisma.game.findMany({
+      where: { published: true },
+      orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
+      select: {
+        id: true,
+        slug: true,
+        featured: true,
+        priceCents: true,
+        category: true,
+        minPlayers: true,
+        maxPlayers: true,
+        playTimeMin: true,
+        playTimeMax: true,
+        craftDifficulty: true,
+        pageCount: true,
+        titleEs: true,
+        titleEn: true,
+        taglineEs: true,
+        taglineEn: true,
+        coverImageUrl: true,
+        fileVersion: true,
+      },
+    }),
+    session?.user?.id
+      ? prisma.libraryEntry.findMany({
+          where: { userId: session.user.id },
+          select: { gameId: true },
+        })
+      : Promise.resolve([]),
+  ]);
+
+  const ownedGameIds = libraryEntries.map((entry) => entry.gameId);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
+    <div>
+      {/* Hero Section */}
+      <section className="border-b border-[var(--border-warm)] bg-[var(--bg-card)]/80">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 md:grid-cols-12 md:items-center md:py-16">
+          <div className="md:col-span-7">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-warm)] bg-[var(--bg-linen)] px-3 py-1 text-xs font-semibold uppercase tracking-wider text-[var(--accent-terracotta)]">
+              <Compass className="h-3.5 w-3.5" />
+              {t.hero.eyebrow}
+            </span>
+            <h1 className="mt-4 font-display text-3xl font-bold leading-tight tracking-tight text-[var(--ink)] sm:text-5xl">
+              {t.hero.title}
+            </h1>
+            <p className="mt-4 max-w-2xl text-base leading-relaxed text-[var(--ink-muted)] sm:text-lg">
+              {t.hero.subtitle}
+            </p>
+
+            <div className="mt-7 flex flex-wrap gap-3">
+              <a
+                href="#catalog"
+                className="rounded-xl bg-[var(--accent-terracotta)] px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-[var(--accent-terracotta-dark)]"
+              >
+                {t.hero.ctaBrowse}
+              </a>
+              <Link
+                href="/library"
+                className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] px-5 py-3 text-sm font-semibold text-[var(--ink)] transition hover:bg-[var(--bg-linen)]"
+              >
+                <BookOpen className="h-4 w-4 text-[var(--accent-forest)]" />
+                {t.hero.ctaLibrary}
+              </Link>
+            </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3 md:col-span-5 md:grid-cols-1">
+            <div className="flex items-start gap-3 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-paper)] p-4">
+              <Printer className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-terracotta)]" />
+              <div>
+                <h3 className="font-display text-sm font-bold text-[var(--ink)]">
+                  {locale === "es" ? "A4 & US Letter" : "A4 & US Letter"}
+                </h3>
+                <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                  {locale === "es"
+                    ? "Maquetados con márgenes limpios listos para imprimir en casa o copistería."
+                    : "Clean print-ready margins formatted for home printers or print shops."}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-paper)] p-4">
+              <Scissors className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-forest)]" />
+              <div>
+                <h3 className="font-display text-sm font-bold text-[var(--ink)]">
+                  {locale === "es" ? "Guías de corte claras" : "Crisp craft guides"}
+                </h3>
+                <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                  {locale === "es"
+                    ? "Cada juego detalla componentes necesarios, tiempo y dificultad de armado."
+                    : "Every game lists needed components, playtime, and build difficulty."}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-start gap-3 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-paper)] p-4">
+              <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-[var(--accent-brass)]" />
+              <div>
+                <h3 className="font-display text-sm font-bold text-[var(--ink)]">
+                  {locale === "es" ? "Biblioteca permanente" : "Lifetime library"}
+                </h3>
+                <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                  {locale === "es"
+                    ? "Descarga tus versiones actualizadas en cualquier momento desde tu cuenta."
+                    : "Re-download updated versions anytime from your personal library."}
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
+      </section>
+
+      <CatalogBrowser
+        games={games as PublicGame[]}
+        ownedGameIds={ownedGameIds}
+        locale={locale}
+        t={t}
+      />
     </div>
   );
 }

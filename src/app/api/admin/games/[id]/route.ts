@@ -1,0 +1,121 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/prisma";
+import { deleteR2Object } from "@/lib/r2";
+
+const updateSchema = z.object({
+  published: z.boolean().optional(),
+  featured: z.boolean().optional(),
+  priceCents: z.number().int().min(0).max(500000).optional(),
+  category: z
+    .enum([
+      "STRATEGY",
+      "CARD_GAME",
+      "ROLL_AND_WRITE",
+      "SOLO",
+      "PARTY",
+      "COOP",
+      "ADVENTURE",
+      "FAMILY",
+    ])
+    .optional(),
+  minPlayers: z.number().int().min(1).max(20).optional(),
+  maxPlayers: z.number().int().min(1).max(99).optional(),
+  playTimeMin: z.number().int().min(1).max(600).optional(),
+  playTimeMax: z.number().int().min(1).max(600).optional(),
+  minAge: z.number().int().min(3).max(21).optional(),
+  craftDifficulty: z.enum(["EASY", "MEDIUM", "HARD"]).optional(),
+  pageCount: z.number().int().min(1).max(1000).optional(),
+  paperFormat: z.string().trim().min(1).max(80).optional(),
+  titleEs: z.string().trim().min(1).max(140).optional(),
+  titleEn: z.string().trim().min(1).max(140).optional(),
+  taglineEs: z.string().trim().min(1).max(240).optional(),
+  taglineEn: z.string().trim().min(1).max(240).optional(),
+  descriptionEs: z.string().trim().min(1).optional(),
+  descriptionEn: z.string().trim().min(1).optional(),
+  componentsEs: z.string().trim().min(1).max(300).optional(),
+  componentsEn: z.string().trim().min(1).max(300).optional(),
+  coverImageUrl: z.string().trim().min(1).optional(),
+  galleryUrls: z.array(z.string().trim().min(1)).optional(),
+  fileKey: z.string().trim().nullable().optional(),
+  fileName: z.string().trim().nullable().optional(),
+  fileSizeBytes: z.number().int().nullable().optional(),
+  fileVersion: z.string().trim().min(1).max(24).optional(),
+});
+
+export async function PATCH(
+  request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const session = await auth();
+  if (!session?.user || session.user.role !== "ADMIN") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+  }
+
+  const { id } = await context.params;
+  const body = await request.json();
+  const parsed = updateSchema.safeParse(body);
+  if (!parsed.success) {
+    return NextResponse.json({ error: "Invalid update payload" }, { status: 400 });
+  }
+
+  const existing = await prisma.game.findUnique({ where: { id } });
+  if (!existing) {
+    return NextResponse.json({ error: "Game not found" }, { status: 404 });
+  }
+
+  const fileChanged =
+    parsed.data.fileKey !== undefined && parsed.data.fileKey !== existing.fileKey;
+
+  const updated = await prisma.game.update({
+    where: { id },
+    data: {
+      ...parsed.data,
+      ...(fileChanged ? { fileUpdatedAt: new Date() } : {}),
+    },
+  });
+
+  if (fileChanged && existing.fileKey && !existing.fileKey.startsWith("sample://")) {
+    try {
+      await deleteR2Object(existing.fileKey);
+    } catch (err) {
+      console.warn("Could not delete replaced R2 file:", err);
+    }
+  }
+
+  return NextResponse.json({ game: updated });
+}
+
+export async function DELETE(
+  _request: Request,
+  context: { params: Promise<{ id: string }> }
+) {
+  const session = await auth();
+  if (!session?.user || session.user.role !== "ADMIN") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+  }
+
+  const { id } = await context.params;
+  const orderCount = await prisma.orderItem.count({ where: { gameId: id } });
+  if (orderCount > 0) {
+    return NextResponse.json(
+      {
+        error:
+          "Este juego tiene pedidos asociados. Oculta el juego (despublicar) en lugar de eliminarlo.",
+      },
+      { status: 409 }
+    );
+  }
+
+  const deleted = await prisma.game.delete({ where: { id } });
+  if (deleted.fileKey && !deleted.fileKey.startsWith("sample://")) {
+    try {
+      await deleteR2Object(deleted.fileKey);
+    } catch {
+      // Ignore cleanup failures
+    }
+  }
+
+  return NextResponse.json({ deleted: true });
+}
