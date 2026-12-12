@@ -28,6 +28,7 @@ import {
   getYouTubeThumbnailUrl,
   normalizeYouTubeUrl,
 } from "@/lib/youtube";
+import { GAME_LANGUAGES } from "@/lib/game-languages";
 
 export interface AdminGameRecord {
   id: string;
@@ -55,6 +56,7 @@ export interface AdminGameRecord {
   coverImageUrl: string;
   galleryUrls: string[];
   youtubeUrls: string[];
+  languages: string[];
   fileKey: string | null;
   fileName: string | null;
   fileSizeBytes: number | null;
@@ -233,6 +235,7 @@ const emptyForm = (): Omit<AdminGameRecord, "id"> => ({
   coverImageUrl: "/covers/bastion-solstice.svg",
   galleryUrls: [],
   youtubeUrls: [],
+  languages: ["es", "en"],
   fileKey: "",
   fileName: "",
   fileSizeBytes: null,
@@ -322,6 +325,7 @@ export function AdminDashboard({
       coverImageUrl: g.coverImageUrl,
       galleryUrls: g.galleryUrls,
       youtubeUrls: g.youtubeUrls ?? [],
+      languages: g.languages ?? ["es", "en"],
       fileKey: g.fileKey ?? "",
       fileName: g.fileName ?? "",
       fileSizeBytes: g.fileSizeBytes,
@@ -955,6 +959,44 @@ export function AdminDashboard({
                 onChange={(e) => setForm({ ...form, pageCount: Number(e.target.value) })}
                 className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] px-3 py-2 text-sm"
               />
+            </div>
+          </div>
+
+          {/* Game Languages (up to 6) */}
+          <div className="space-y-2.5 rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] p-4">
+            <p className="text-xs font-semibold text-[var(--ink)]">
+              Idiomas disponibles del juego ({form.languages.length} / 6)
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {GAME_LANGUAGES.map((lang) => {
+                const active = form.languages.includes(lang.code);
+                return (
+                  <button
+                    key={lang.code}
+                    type="button"
+                    onClick={() =>
+                      setForm((prev) => ({
+                        ...prev,
+                        languages: active
+                          ? prev.languages.filter((c) => c !== lang.code)
+                          : [...prev.languages, lang.code],
+                      }))
+                    }
+                    className={`inline-flex items-center gap-2 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                      active
+                        ? "border-[var(--accent-terracotta)] bg-[var(--accent-terracotta)]/10 text-[var(--ink)] shadow-2xs"
+                        : "border-[var(--border-warm)] bg-white text-[var(--ink-muted)] opacity-75 hover:opacity-100"
+                    }`}
+                  >
+                    <img
+                      src={lang.flagSrc}
+                      alt={lang.labelEs}
+                      className="h-5 w-5 rounded-full object-cover"
+                    />
+                    <span>{lang.labelEs}</span>
+                  </button>
+                );
+              })}
             </div>
           </div>
 

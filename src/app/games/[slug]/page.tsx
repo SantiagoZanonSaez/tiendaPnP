@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import {
   ArrowLeft,
   Clock,
-  FileArchive,
   FileText,
+  Globe,
   Layers,
   Scissors,
   Users,
@@ -12,7 +12,8 @@ import {
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getDictionary } from "@/lib/i18n/server";
-import { formatBytes, formatUsd } from "@/lib/format";
+import { formatUsd } from "@/lib/format";
+import { resolveGameLanguages } from "@/lib/game-languages";
 import {
   getPublicMediaUrl,
   isImageKey,
@@ -72,6 +73,7 @@ export default async function GameDetailPage({
     game.minPlayers === game.maxPlayers
       ? `${game.minPlayers}`
       : `${game.minPlayers}–${game.maxPlayers}`;
+  const gameLanguages = resolveGameLanguages(game.languages, locale);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
@@ -164,14 +166,26 @@ export default async function GameDetailPage({
                 {game.minAge}+ {t.game.years}
               </p>
             </div>
-            <div className="space-y-0.5">
+            <div className="space-y-1">
               <span className="flex items-center gap-1 text-xs text-[var(--ink-muted)]">
-                <FileArchive className="h-3.5 w-3.5 text-[var(--accent-terracotta)]" />
-                {t.game.deliverable}
+                <Globe className="h-3.5 w-3.5 text-[var(--accent-terracotta)]" />
+                {t.game.languages}
               </span>
-              <p className="truncate font-mono text-xs font-medium text-[var(--ink)]">
-                {game.fileName || "PNP Bundle"} ({formatBytes(game.fileSizeBytes)})
-              </p>
+              {gameLanguages.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                  {gameLanguages.map((lang) => (
+                    <img
+                      key={lang.code}
+                      src={lang.flagSrc}
+                      alt={lang.label}
+                      title={lang.label}
+                      className="h-6 w-6 rounded-full border border-[var(--border-warm)] object-cover shadow-2xs"
+                    />
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm font-semibold text-[var(--ink-muted)]">—</p>
+              )}
             </div>
           </div>
 

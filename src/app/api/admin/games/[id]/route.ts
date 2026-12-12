@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { deleteR2Object } from "@/lib/r2";
 import { resolveMediaUrl } from "@/lib/media";
 import { normalizeYouTubeUrl } from "@/lib/youtube";
+import { GAME_LANGUAGE_CODES } from "@/lib/game-languages";
 
 const updateSchema = z.object({
   published: z.boolean().optional(),
@@ -41,6 +42,7 @@ const updateSchema = z.object({
   coverImageUrl: z.string().trim().min(1).optional(),
   galleryUrls: z.array(z.string().trim().min(1)).optional(),
   youtubeUrls: z.array(z.string().trim().min(1)).max(10).optional(),
+  languages: z.array(z.enum(GAME_LANGUAGE_CODES)).max(6).optional(),
   fileKey: z.string().trim().nullable().optional(),
   fileName: z.string().trim().nullable().optional(),
   fileSizeBytes: z.number().int().nullable().optional(),
@@ -91,6 +93,9 @@ export async function PATCH(
               )
             ).slice(0, 10),
           }
+        : {}),
+      ...(parsed.data.languages
+        ? { languages: Array.from(new Set(parsed.data.languages)) }
         : {}),
       ...(fileChanged ? { fileUpdatedAt: new Date() } : {}),
     },

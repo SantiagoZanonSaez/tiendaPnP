@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { slugify } from "@/lib/format";
 import { resolveMediaUrl } from "@/lib/media";
 import { normalizeYouTubeUrl } from "@/lib/youtube";
+import { GAME_LANGUAGE_CODES } from "@/lib/game-languages";
 
 const gameSchema = z.object({
   slug: z.string().trim().max(120).optional().nullable(),
@@ -40,6 +41,7 @@ const gameSchema = z.object({
   coverImageUrl: z.string().trim().min(1),
   galleryUrls: z.array(z.string().trim().min(1)).default([]),
   youtubeUrls: z.array(z.string().trim().min(1)).max(10).default([]),
+  languages: z.array(z.enum(GAME_LANGUAGE_CODES)).max(6).default(["es", "en"]),
   fileKey: z.string().trim().nullable().optional(),
   fileName: z.string().trim().nullable().optional(),
   fileSizeBytes: z.number().int().nullable().optional(),
@@ -107,6 +109,7 @@ export async function POST(request: Request) {
       coverImageUrl: resolveMediaUrl(parsed.data.coverImageUrl),
       galleryUrls: parsed.data.galleryUrls.map(resolveMediaUrl),
       youtubeUrls: normalizedYoutubeUrls,
+      languages: Array.from(new Set(parsed.data.languages)),
       fileKey: parsed.data.fileKey || null,
       fileName: parsed.data.fileName || null,
       fileSizeBytes: parsed.data.fileSizeBytes ?? null,
