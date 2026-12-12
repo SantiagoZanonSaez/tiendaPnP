@@ -5,7 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { slugify } from "@/lib/format";
 
 const gameSchema = z.object({
-  slug: z.string().trim().min(2).max(120).optional(),
+  slug: z.string().trim().max(120).optional().nullable(),
   published: z.boolean().default(false),
   featured: z.boolean().default(false),
   priceCents: z.number().int().min(0).max(500000),
@@ -29,12 +29,12 @@ const gameSchema = z.object({
   paperFormat: z.string().trim().min(1).max(80),
   titleEs: z.string().trim().min(1).max(140),
   titleEn: z.string().trim().min(1).max(140),
-  taglineEs: z.string().trim().min(1).max(240),
-  taglineEn: z.string().trim().min(1).max(240),
+  taglineEs: z.string().trim().min(1).max(400),
+  taglineEn: z.string().trim().min(1).max(400),
   descriptionEs: z.string().trim().min(1),
   descriptionEn: z.string().trim().min(1),
-  componentsEs: z.string().trim().min(1).max(300),
-  componentsEn: z.string().trim().min(1).max(300),
+  componentsEs: z.string().trim().min(1).max(500),
+  componentsEn: z.string().trim().min(1).max(500),
   coverImageUrl: z.string().trim().min(1),
   galleryUrls: z.array(z.string().trim().min(1)).default([]),
   fileKey: z.string().trim().nullable().optional(),
@@ -64,13 +64,23 @@ export async function POST(request: Request) {
   const body = await request.json();
   const parsed = gameSchema.safeParse(body);
   if (!parsed.success) {
+    const flattened = parsed.error.flatten();
+    const fields = Object.entries(flattened.fieldErrors)
+      .map(([field, msgs]) => `${field}: ${(msgs ?? []).join(", ")}`)
+      .join(" | ");
     return NextResponse.json(
-      { error: "Datos inválidos.", issues: parsed.error.flatten() },
+      {
+        error: fields ? `Datos inválidos (${fields})` : "Datos inválidos.",
+        issues: flattened,
+      },
       { status: 400 }
     );
   }
 
-  const slug = slugify(parsed.data.slug || parsed.data.titleEn || parsed.data.titleEs);
+  const rawSlug = parsed.data.slug?.trim();
+  const slug =
+    slugify(rawSlug || parsed.data.titleEn || parsed.data.titleEs) ||
+    `game-${Date.now()}`;
   const existing = await prisma.game.findUnique({ where: { slug } });
   if (existing) {
     return NextResponse.json(

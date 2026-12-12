@@ -232,6 +232,14 @@ export function AdminDashboard({
     try {
       const payload = {
         ...form,
+        slug: form.slug.trim() || undefined,
+        priceCents: Number.isFinite(form.priceCents) ? Math.max(0, Math.round(form.priceCents)) : 0,
+        minPlayers: Number.isFinite(form.minPlayers) ? Math.max(1, Math.round(form.minPlayers)) : 1,
+        maxPlayers: Number.isFinite(form.maxPlayers) ? Math.max(1, Math.round(form.maxPlayers)) : 1,
+        playTimeMin: Number.isFinite(form.playTimeMin) ? Math.max(1, Math.round(form.playTimeMin)) : 15,
+        playTimeMax: Number.isFinite(form.playTimeMax) ? Math.max(1, Math.round(form.playTimeMax)) : 30,
+        minAge: Number.isFinite(form.minAge) ? Math.max(3, Math.round(form.minAge)) : 10,
+        pageCount: Number.isFinite(form.pageCount) ? Math.max(1, Math.round(form.pageCount)) : 1,
         fileKey: form.fileKey?.trim() || null,
         fileName: form.fileName?.trim() || null,
       };
