@@ -33,7 +33,7 @@ export function Navbar({ locale, t, user }: NavbarProps) {
               {t.brand.name}
             </span>
             <span className="hidden sm:block text-[11px] uppercase tracking-widest text-[var(--ink-muted)]">
-              Print &amp; Play Studio
+              Print &amp; Play Games
             </span>
           </div>
         </Link>

@@ -26,7 +26,7 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "MesaCraft PnP — Print & Play Board Games",
+  title: "PnP Boardgames — Print & Play Board Games",
   description:
     "Tienda digital de juegos de mesa Print & Play descargables en Español e Inglés.",
 };

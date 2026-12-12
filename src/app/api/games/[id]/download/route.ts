@@ -130,7 +130,7 @@ function buildSamplePnpPdf(titleEn: string, titleEs: string, version: string): B
     "BT",
     "/F1 20 Tf",
     "50 750 Td",
-    `(MesaCraft PnP - Print & Play Sample Sheet) Tj`,
+    `(PnP Boardgames - Print & Play Sample Sheet) Tj`,
     "0 -36 Td",
     "/F1 15 Tf",
     `(${safeLine(titleEs)} / ${safeLine(titleEn)}) Tj`,

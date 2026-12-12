@@ -68,7 +68,7 @@ export async function createPayPalOrder(params: {
       payment_source: {
         paypal: {
           experience_context: {
-            brand_name: "MesaCraft PnP",
+            brand_name: "PnP Boardgames",
             user_action: "PAY_NOW",
             return_url: params.returnUrl,
             cancel_url: params.cancelUrl,

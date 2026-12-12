@@ -3,7 +3,7 @@ import { formatUsd } from "./format";
 import type { Locale } from "./i18n/dictionaries";
 
 const resendApiKey = process.env.RESEND_API_KEY;
-const emailFrom = process.env.EMAIL_FROM || "MesaCraft PnP <onboarding@resend.dev>";
+const emailFrom = process.env.EMAIL_FROM || "PnP Boardgames <onboarding@resend.dev>";
 
 function getResend(): Resend | null {
   if (!resendApiKey) return null;
@@ -46,7 +46,7 @@ export async function sendOrderConfirmationEmail(params: OrderEmailParams): Prom
   <div style="font-family:Georgia,'Times New Roman',serif;background:#f7f2e8;padding:32px 16px;color:#2c241d;">
     <div style="max-width:560px;margin:0 auto;background:#fffdf9;border:1px solid #e2d8c7;border-radius:14px;padding:28px;">
       <p style="margin:0 0 8px;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#9f4a2d;font-family:sans-serif;font-weight:700;">
-        MesaCraft PnP
+        PnP Boardgames
       </p>
       <h1 style="margin:0 0 12px;font-size:24px;line-height:1.25;color:#231b15;">
         ${isEs ? "¡Gracias por tu compra!" : "Thank you for your order!"}

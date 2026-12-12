@@ -1,15 +1,15 @@
 export type Locale = "es" | "en";
 
-export const DEFAULT_LOCALE: Locale = "es";
+export const DEFAULT_LOCALE: Locale = "en";
 
 export function normalizeLocale(value?: string | null): Locale {
-  return value === "en" ? "en" : "es";
+  return value === "es" ? "es" : "en";
 }
 
 export const dictionaries = {
   es: {
     brand: {
-      name: "MesaCraft PnP",
+      name: "PnP Boardgames",
       tagline: "Juegos de mesa Print & Play artesanales, listos para imprimir y jugar.",
     },
     nav: {
@@ -192,7 +192,7 @@ export const dictionaries = {
   },
   en: {
     brand: {
-      name: "MesaCraft PnP",
+      name: "PnP Boardgames",
       tagline: "Handcrafted Print & Play board games, ready to print and bring to your table.",
     },
     nav: {

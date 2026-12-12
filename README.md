@@ -1,4 +1,4 @@
-# MesaCraft PnP — Tienda Digital Print & Play
+# PnP Boardgames — Tienda Digital Print & Play
 
 Tienda de juegos de mesa **Print & Play** bilingüe (**ES / EN**) con precios en **USD ($)**, compra como invitado y biblioteca personal de usuario.
 

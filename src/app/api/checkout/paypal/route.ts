@@ -106,7 +106,7 @@ export async function POST(request: Request) {
       orderId: order.id,
       orderNumber: order.orderNumber,
       totalCents,
-      description: `MesaCraft PnP (${order.orderNumber}): ${summaryTitle}`,
+      description: `PnP Boardgames (${order.orderNumber}): ${summaryTitle}`,
       returnUrl: `${appUrl}/api/checkout/paypal/capture?orderId=${order.id}`,
       cancelUrl: `${appUrl}/checkout`,
     });

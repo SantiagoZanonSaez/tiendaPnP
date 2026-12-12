@@ -60,7 +60,7 @@ if (process.env.RESEND_API_KEY) {
   providers.push(
     Resend({
       apiKey: process.env.RESEND_API_KEY,
-      from: process.env.EMAIL_FROM || "MesaCraft PnP <onboarding@resend.dev>",
+      from: process.env.EMAIL_FROM || "PnP Boardgames <onboarding@resend.dev>",
     })
   );
 }
