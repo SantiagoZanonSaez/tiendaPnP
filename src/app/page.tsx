@@ -55,6 +55,7 @@ export default async function HomePage() {
         taglineEn: true,
         coverImageUrl: true,
         fileVersion: true,
+        languages: true,
       },
     }),
     session?.user?.id

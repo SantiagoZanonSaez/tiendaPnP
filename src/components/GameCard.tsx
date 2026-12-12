@@ -5,6 +5,7 @@ import { Check, Clock, Download, Scissors, ShoppingBag, Users } from "lucide-rea
 import type { Dictionary, Locale } from "@/lib/i18n/dictionaries";
 import { formatUsd } from "@/lib/format";
 import { resolveMediaUrl } from "@/lib/media";
+import { resolveGameLanguages } from "@/lib/game-languages";
 import { useCart } from "./CartProvider";
 
 export interface PublicGame {
@@ -25,6 +26,7 @@ export interface PublicGame {
   taglineEn: string;
   coverImageUrl: string;
   fileVersion: string;
+  languages?: string[];
 }
 
 export function GameCard({
@@ -47,6 +49,7 @@ export function GameCard({
     game.minPlayers === game.maxPlayers
       ? `${game.minPlayers}`
       : `${game.minPlayers}–${game.maxPlayers}`;
+  const gameLanguages = resolveGameLanguages(game.languages, locale);
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
@@ -71,6 +74,19 @@ export function GameCard({
             <Check className="h-3 w-3" />
             {t.catalog.inLibrary}
           </span>
+        )}
+        {gameLanguages.length > 0 && (
+          <div className="absolute right-3 bottom-3 flex items-center gap-1 rounded-full bg-[var(--bg-paper)]/90 px-2 py-1 shadow-xs backdrop-blur-xs">
+            {gameLanguages.map((lang) => (
+              <img
+                key={lang.code}
+                src={lang.flagSrc}
+                alt={lang.label}
+                title={lang.label}
+                className="h-5 w-5 rounded-full object-cover"
+              />
+            ))}
+          </div>
         )}
       </Link>
 
