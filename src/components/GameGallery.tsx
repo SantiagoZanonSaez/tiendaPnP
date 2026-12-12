@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { resolveMediaUrl } from "@/lib/media";
 
 export function GameGallery({
   images,
@@ -9,7 +10,9 @@ export function GameGallery({
   images: string[];
   title: string;
 }) {
-  const uniqueImages = Array.from(new Set(images.filter(Boolean)));
+  const uniqueImages = Array.from(
+    new Set(images.filter(Boolean).map(resolveMediaUrl))
+  );
   const [selected, setSelected] = useState(0);
 
   const current = uniqueImages[selected] ?? uniqueImages[0];

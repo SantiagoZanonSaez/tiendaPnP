@@ -81,9 +81,6 @@ export default async function GameDetailPage({
               <span className="rounded-full bg-[var(--bg-linen)] px-3 py-1 text-xs font-semibold text-[var(--ink)]">
                 {t.categories[game.category]}
               </span>
-              <span className="rounded-full border border-[var(--border-warm)] px-3 py-1 font-mono text-xs text-[var(--ink-muted)]">
-                {t.game.version} {game.fileVersion}
-              </span>
             </div>
 
             <div className="mt-3 flex items-start justify-between gap-4">

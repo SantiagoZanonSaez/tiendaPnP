@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 import type { Dictionary, Locale } from "@/lib/i18n/dictionaries";
 import { formatBytes, formatUsd } from "@/lib/format";
+import { resolveMediaUrl } from "@/lib/media";
 import { useCart } from "./CartProvider";
 
 export interface LibraryGameItem {
@@ -244,23 +245,18 @@ export function LibraryClient({
                       className="aspect-[16/10] overflow-hidden bg-[var(--bg-linen)]"
                     >
                       <img
-                        src={entry.game.coverImageUrl}
+                        src={resolveMediaUrl(entry.game.coverImageUrl)}
                         alt={title}
                         className="h-full w-full object-cover"
                       />
                     </Link>
                     <div className="flex flex-1 flex-col p-4">
-                      <div className="flex items-start justify-between gap-2">
-                        <Link
-                          href={`/games/${entry.game.slug}`}
-                          className="font-display text-lg font-bold text-[var(--ink)] hover:text-[var(--accent-terracotta)]"
-                        >
-                          {title}
-                        </Link>
-                        <span className="rounded-md bg-[var(--bg-linen)] px-2 py-0.5 font-mono text-[11px] font-semibold text-[var(--ink-muted)]">
-                          v{entry.game.fileVersion}
-                        </span>
-                      </div>
+                      <Link
+                        href={`/games/${entry.game.slug}`}
+                        className="font-display text-lg font-bold text-[var(--ink)] hover:text-[var(--accent-terracotta)]"
+                      >
+                        {title}
+                      </Link>
                       <p className="mt-1 line-clamp-2 text-xs text-[var(--ink-muted)]">
                         {tagline}
                       </p>
@@ -440,7 +436,7 @@ export function LibraryClient({
                     >
                       <div className="flex gap-3">
                         <img
-                          src={g.coverImageUrl}
+                          src={resolveMediaUrl(g.coverImageUrl)}
                           alt={title}
                           className="h-16 w-14 shrink-0 rounded-lg border border-[var(--border-warm)] object-cover"
                         />

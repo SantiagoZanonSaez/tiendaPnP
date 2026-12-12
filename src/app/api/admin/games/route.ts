@@ -3,6 +3,7 @@ import { z } from "zod";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { slugify } from "@/lib/format";
+import { resolveMediaUrl } from "@/lib/media";
 
 const gameSchema = z.object({
   slug: z.string().trim().max(120).optional().nullable(),
@@ -93,6 +94,8 @@ export async function POST(request: Request) {
     data: {
       ...parsed.data,
       slug,
+      coverImageUrl: resolveMediaUrl(parsed.data.coverImageUrl),
+      galleryUrls: parsed.data.galleryUrls.map(resolveMediaUrl),
       fileKey: parsed.data.fileKey || null,
       fileName: parsed.data.fileName || null,
       fileSizeBytes: parsed.data.fileSizeBytes ?? null,

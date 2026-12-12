@@ -51,6 +51,23 @@ export async function createPresignedDownloadUrl(
 }
 
 /**
+ * Generates a short-lived presigned inline URL for cover and gallery images in R2.
+ */
+export async function createPresignedMediaUrl(
+  fileKey: string,
+  expiresInSeconds = 3600
+): Promise<string> {
+  const client = getR2Client();
+  const command = new GetObjectCommand({
+    Bucket: bucketName,
+    Key: fileKey,
+    ResponseContentDisposition: "inline",
+  });
+
+  return getSignedUrl(client, command, { expiresIn: expiresInSeconds });
+}
+
+/**
  * Generates a short-lived presigned upload URL for admin uploads (covers/deliverables).
  */
 export async function createPresignedUploadUrl(

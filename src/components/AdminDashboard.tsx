@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import type { Dictionary, Locale } from "@/lib/i18n/dictionaries";
 import { formatBytes, formatUsd, slugify } from "@/lib/format";
+import { resolveMediaUrl } from "@/lib/media";
 
 export interface AdminGameRecord {
   id: string;
@@ -496,12 +497,12 @@ export function AdminDashboard({
           <div className="grid gap-4 sm:grid-cols-4">
             <div>
               <label className="mb-1 block text-xs font-semibold text-[var(--ink-muted)]">
-                Slug URL
+                Texto URL para SEO
               </label>
               <input
                 value={form.slug}
                 onChange={(e) => setForm({ ...form, slug: e.target.value })}
-                placeholder="auto-from-title"
+                placeholder="auto-desde-titulo"
                 className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] px-3 py-2 font-mono text-xs"
               />
             </div>
@@ -567,7 +568,7 @@ export function AdminDashboard({
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-6">
+          <div className="grid gap-4 sm:grid-cols-5">
             <div>
               <label className="mb-1 block text-xs font-semibold text-[var(--ink-muted)]">
                 Min Jug.
@@ -626,16 +627,6 @@ export function AdminDashboard({
                 value={form.pageCount}
                 onChange={(e) => setForm({ ...form, pageCount: Number(e.target.value) })}
                 className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] px-3 py-2 text-sm"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-[var(--ink-muted)]">
-                Versión
-              </label>
-              <input
-                value={form.fileVersion}
-                onChange={(e) => setForm({ ...form, fileVersion: e.target.value })}
-                className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] px-3 py-2 font-mono text-sm"
               />
             </div>
           </div>
@@ -751,7 +742,7 @@ export function AdminDashboard({
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
                       <img
-                        src={g.coverImageUrl}
+                        src={resolveMediaUrl(g.coverImageUrl)}
                         alt={g.titleEs}
                         className="h-10 w-9 rounded-md border border-[var(--border-warm)] object-cover"
                       />
@@ -769,7 +760,7 @@ export function AdminDashboard({
                     {formatUsd(g.priceCents, locale)}
                   </td>
                   <td className="px-4 py-3 font-mono text-xs text-[var(--ink-muted)]">
-                    v{g.fileVersion} · {g.fileName || "—"}
+                    {g.fileName || "—"}
                   </td>
                   <td className="px-4 py-3">
                     <button

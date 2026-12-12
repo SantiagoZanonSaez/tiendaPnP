@@ -3,6 +3,7 @@ import { z } from "zod";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { deleteR2Object } from "@/lib/r2";
+import { resolveMediaUrl } from "@/lib/media";
 
 const updateSchema = z.object({
   published: z.boolean().optional(),
@@ -72,6 +73,12 @@ export async function PATCH(
     where: { id },
     data: {
       ...parsed.data,
+      ...(parsed.data.coverImageUrl
+        ? { coverImageUrl: resolveMediaUrl(parsed.data.coverImageUrl) }
+        : {}),
+      ...(parsed.data.galleryUrls
+        ? { galleryUrls: parsed.data.galleryUrls.map(resolveMediaUrl) }
+        : {}),
       ...(fileChanged ? { fileUpdatedAt: new Date() } : {}),
     },
   });

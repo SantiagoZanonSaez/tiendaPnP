@@ -4,6 +4,7 @@ import Link from "next/link";
 import { X, Trash2, ArrowRight, ShoppingBag } from "lucide-react";
 import type { Dictionary, Locale } from "@/lib/i18n/dictionaries";
 import { formatUsd } from "@/lib/format";
+import { resolveMediaUrl } from "@/lib/media";
 import { useCart } from "./CartProvider";
 
 export function CartDrawer({ locale, t }: { locale: Locale; t: Dictionary }) {
@@ -50,7 +51,7 @@ export function CartDrawer({ locale, t }: { locale: Locale; t: Dictionary }) {
                     className="flex items-center gap-3 rounded-xl border border-[var(--border-warm)] bg-[var(--bg-card)] p-3 shadow-xs"
                   >
                     <img
-                      src={item.coverImageUrl}
+                      src={resolveMediaUrl(item.coverImageUrl)}
                       alt={title}
                       className="h-16 w-14 shrink-0 rounded-lg border border-[var(--border-warm)] object-cover"
                     />
@@ -63,7 +64,7 @@ export function CartDrawer({ locale, t }: { locale: Locale; t: Dictionary }) {
                         {title}
                       </Link>
                       <p className="mt-0.5 font-mono text-xs text-[var(--ink-muted)]">
-                        v{item.fileVersion} · {formatUsd(item.priceCents, locale)}
+                        {formatUsd(item.priceCents, locale)}
                       </p>
                     </div>
                     <button

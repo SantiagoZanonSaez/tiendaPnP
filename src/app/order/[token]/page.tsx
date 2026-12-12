@@ -5,6 +5,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getDictionary } from "@/lib/i18n/server";
 import { formatUsd } from "@/lib/format";
+import { resolveMediaUrl } from "@/lib/media";
 import { fulfillOrder } from "@/lib/orders";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import {
@@ -130,21 +131,16 @@ export default async function OrderSuccessPage({
                   >
                     <div className="flex items-center gap-3">
                       <img
-                        src={item.game.coverImageUrl}
+                        src={resolveMediaUrl(item.game.coverImageUrl)}
                         alt={title}
                         className="h-14 w-12 rounded-lg border border-[var(--border-warm)] object-cover"
                       />
-                      <div>
                         <Link
                           href={`/games/${item.game.slug}`}
                           className="font-display font-bold text-[var(--ink)] hover:text-[var(--accent-terracotta)]"
                         >
                           {title}
                         </Link>
-                        <p className="font-mono text-xs text-[var(--ink-muted)]">
-                          v{item.game.fileVersion}
-                        </p>
-                      </div>
                     </div>
 
                     <a

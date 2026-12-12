@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Check, Clock, Download, Scissors, ShoppingBag, Users } from "lucide-react";
 import type { Dictionary, Locale } from "@/lib/i18n/dictionaries";
 import { formatUsd } from "@/lib/format";
+import { resolveMediaUrl } from "@/lib/media";
 import { useCart } from "./CartProvider";
 
 export interface PublicGame {
@@ -51,7 +52,7 @@ export function GameCard({
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
       <Link href={`/games/${game.slug}`} className="relative block aspect-[4/3] overflow-hidden bg-[var(--bg-linen)]">
         <img
-          src={game.coverImageUrl}
+          src={resolveMediaUrl(game.coverImageUrl)}
           alt={title}
           className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
         />
