@@ -8,9 +8,12 @@ import {
   Eye,
   EyeOff,
   FileArchive,
+  FolderOpen,
   ImagePlus,
   Plus,
   Receipt,
+  RefreshCw,
+  Search,
   Ticket,
   Trash2,
   Upload,
@@ -71,6 +74,124 @@ export interface AdminCodeRecord {
   game: { titleEs: string; titleEn: string };
 }
 
+interface R2PickerFile {
+  key: string;
+  name: string;
+  size: number;
+  lastModified: string | null;
+  mediaUrl: string | null;
+}
+
+function R2FolderPicker({
+  folders,
+  activePrefix,
+  files,
+  loading,
+  search,
+  placeholder,
+  showThumbnails,
+  onSelectFolder,
+  onRefresh,
+  onSearchChange,
+  onPick,
+}: {
+  folders: { label: string; prefix: string }[];
+  activePrefix: string;
+  files: R2PickerFile[];
+  loading: boolean;
+  search: string;
+  placeholder: string;
+  showThumbnails?: boolean;
+  onSelectFolder: (prefix: string) => void;
+  onRefresh: () => void;
+  onSearchChange: (value: string) => void;
+  onPick: (file: R2PickerFile) => void;
+}) {
+  const q = search.trim().toLowerCase();
+  const visible = files.filter((f) =>
+    q ? f.key.toLowerCase().includes(q) : true
+  );
+
+  return (
+    <div className="mt-2 space-y-2 rounded-xl border border-[var(--border-warm)] bg-white p-3 shadow-xs">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-1">
+          {folders.map((opt) => (
+            <button
+              key={opt.label}
+              type="button"
+              onClick={() => onSelectFolder(opt.prefix)}
+              className={`rounded-md px-2 py-1 text-[11px] font-semibold ${
+                activePrefix === opt.prefix
+                  ? "bg-[var(--ink)] text-white"
+                  : "bg-[var(--bg-paper)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
+              }`}
+            >
+              {opt.label}
+            </button>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={onRefresh}
+          className="rounded-md p-1 text-[var(--ink-muted)] hover:bg-[var(--bg-paper)]"
+          title="Recargar"
+        >
+          <RefreshCw className={`h-3.5 w-3.5 ${loading ? "animate-spin" : ""}`} />
+        </button>
+      </div>
+
+      <div className="relative">
+        <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[var(--ink-muted)]" />
+        <input
+          type="search"
+          value={search}
+          onChange={(e) => onSearchChange(e.target.value)}
+          placeholder={placeholder}
+          className="w-full rounded-lg border border-[var(--border-warm)] bg-[var(--bg-paper)] py-1.5 pr-2.5 pl-8 text-xs"
+        />
+      </div>
+
+      <div className="max-h-52 divide-y divide-[var(--border-warm)]/60 overflow-y-auto rounded-lg border border-[var(--border-warm)]">
+        {loading ? (
+          <p className="p-3 text-center text-xs text-[var(--ink-muted)]">
+            Cargando archivos de R2...
+          </p>
+        ) : visible.length === 0 ? (
+          <p className="p-3 text-center text-xs text-[var(--ink-muted)]">
+            No hay archivos en esta carpeta.
+          </p>
+        ) : (
+          visible.map((f) => (
+            <button
+              key={f.key}
+              type="button"
+              onClick={() => onPick(f)}
+              className="flex w-full items-center justify-between gap-2.5 px-2.5 py-2 text-left hover:bg-[var(--bg-paper)]"
+            >
+              <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                {showThumbnails && f.mediaUrl && (
+                  <img
+                    src={f.mediaUrl}
+                    alt={f.name}
+                    className="h-8 w-8 shrink-0 rounded border border-[var(--border-warm)] object-cover"
+                  />
+                )}
+                <span className="truncate font-mono text-[11px] font-semibold text-[var(--ink)]">
+                  {f.key}
+                </span>
+              </div>
+              <span className="shrink-0 font-mono text-[10px] text-[var(--ink-muted)]">
+                {formatBytes(f.size)}
+              </span>
+            </button>
+          ))
+        )}
+      </div>
+    </div>
+  );
+}
+
 const emptyForm = (): Omit<AdminGameRecord, "id"> => ({
   slug: "",
   published: true,
@@ -125,6 +246,15 @@ export function AdminDashboard({
   const [uploading, setUploading] = useState<"cover" | "deliverable" | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
+  // R2 bucket browser state
+  const [r2PickerTarget, setR2PickerTarget] = useState<"cover" | "deliverable" | null>(
+    null
+  );
+  const [r2Prefix, setR2Prefix] = useState<string>("covers/");
+  const [r2Files, setR2Files] = useState<R2PickerFile[]>([]);
+  const [r2Loading, setR2Loading] = useState(false);
+  const [r2Search, setR2Search] = useState("");
+
   // Redeem code creation state
   const [newCode, setNewCode] = useState("");
   const [newCodeGameId, setNewCodeGameId] = useState(games[0]?.id ?? "");
@@ -134,11 +264,13 @@ export function AdminDashboard({
     setEditingId(null);
     setForm(emptyForm());
     setShowForm(true);
+    setR2PickerTarget(null);
     setMessage(null);
   }
 
   function startEdit(g: AdminGameRecord) {
     setEditingId(g.id);
+    setR2PickerTarget(null);
     setForm({
       slug: g.slug,
       published: g.published,
@@ -225,12 +357,52 @@ export function AdminDashboard({
     }
   }
 
+  async function loadR2Files(prefix: string) {
+    setR2Prefix(prefix);
+    setR2Loading(true);
+    setMessage(null);
+    try {
+      const res = await fetch(
+        `/api/admin/r2-files?prefix=${encodeURIComponent(prefix)}`
+      );
+      const data = (await res.json()) as {
+        files?: R2PickerFile[];
+        error?: string;
+      };
+      if (!res.ok) {
+        throw new Error(data.error || "No se pudo listar R2");
+      }
+      setR2Files(data.files ?? []);
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Error listando R2");
+      setR2Files([]);
+    } finally {
+      setR2Loading(false);
+    }
+  }
+
+  async function toggleR2Picker(target: "cover" | "deliverable") {
+    if (r2PickerTarget === target) {
+      setR2PickerTarget(null);
+      return;
+    }
+    const defaultPrefix = target === "cover" ? "covers/" : "files/";
+    setR2PickerTarget(target);
+    setR2Search("");
+    await loadR2Files(defaultPrefix);
+  }
+
   async function handleSaveGame(e: React.FormEvent) {
     e.preventDefault();
     setSaving(true);
     setMessage(null);
 
     try {
+      const trimmedFileKey = form.fileKey?.trim() || null;
+      const derivedFileName =
+        form.fileName?.trim() ||
+        (trimmedFileKey ? trimmedFileKey.split("/").pop() || null : null);
+
       const payload = {
         ...form,
         slug: form.slug.trim() || undefined,
@@ -241,8 +413,8 @@ export function AdminDashboard({
         playTimeMax: Number.isFinite(form.playTimeMax) ? Math.max(1, Math.round(form.playTimeMax)) : 30,
         minAge: Number.isFinite(form.minAge) ? Math.max(3, Math.round(form.minAge)) : 10,
         pageCount: Number.isFinite(form.pageCount) ? Math.max(1, Math.round(form.pageCount)) : 1,
-        fileKey: form.fileKey?.trim() || null,
-        fileName: form.fileName?.trim() || null,
+        fileKey: trimmedFileKey,
+        fileName: derivedFileName,
       };
       const url = editingId
         ? `/api/admin/games/${editingId}`
@@ -643,19 +815,55 @@ export function AdminDashboard({
                 onChange={(e) => setForm({ ...form, coverImageUrl: e.target.value })}
                 className="w-full rounded-xl border border-[var(--border-warm)] bg-white px-3 py-2 font-mono text-xs"
               />
-              <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-warm)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--bg-linen)]">
-                <ImagePlus className="h-3.5 w-3.5" />
-                {uploading === "cover" ? "Subiendo..." : t.admin.uploadCover}
-                <input
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (f) uploadToR2(f, "cover");
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-warm)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--bg-linen)]">
+                  <ImagePlus className="h-3.5 w-3.5" />
+                  {uploading === "cover" ? "Subiendo..." : t.admin.uploadCover}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    className="hidden"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0];
+                      if (f) uploadToR2(f, "cover");
+                    }}
+                  />
+                </label>
+                {r2Ready && (
+                  <button
+                    type="button"
+                    onClick={() => toggleR2Picker("cover")}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-warm)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--bg-linen)]"
+                  >
+                    <FolderOpen className="h-3.5 w-3.5 text-[var(--accent-terracotta)]" />
+                    Explorar R2 (/covers)
+                  </button>
+                )}
+              </div>
+
+              {r2PickerTarget === "cover" && (
+                <R2FolderPicker
+                  folders={[
+                    { label: "/covers", prefix: "covers/" },
+                    { label: "/media", prefix: "media/" },
+                    { label: "Todo", prefix: "" },
+                  ]}
+                  activePrefix={r2Prefix}
+                  files={r2Files}
+                  loading={r2Loading}
+                  search={r2Search}
+                  placeholder="Filtrar imágenes en R2..."
+                  showThumbnails
+                  onSelectFolder={loadR2Files}
+                  onRefresh={() => loadR2Files(r2Prefix)}
+                  onSearchChange={setR2Search}
+                  onPick={(f) => {
+                    const nextUrl = f.mediaUrl || resolveMediaUrl(f.key);
+                    setForm((prev) => ({ ...prev, coverImageUrl: nextUrl }));
+                    setR2PickerTarget(null);
                   }}
                 />
-              </label>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -665,7 +873,7 @@ export function AdminDashboard({
               <input
                 value={form.fileKey ?? ""}
                 onChange={(e) => setForm({ ...form, fileKey: e.target.value })}
-                placeholder="deliverables/slug/bundle.zip o sample://..."
+                placeholder="files/mi-juego.zip o sample://..."
                 className="w-full rounded-xl border border-[var(--border-warm)] bg-white px-3 py-2 font-mono text-xs"
               />
               <div className="flex flex-wrap items-center gap-2">
@@ -682,12 +890,49 @@ export function AdminDashboard({
                     }}
                   />
                 </label>
+                {r2Ready && (
+                  <button
+                    type="button"
+                    onClick={() => toggleR2Picker("deliverable")}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-warm)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--bg-linen)]"
+                  >
+                    <FolderOpen className="h-3.5 w-3.5 text-[var(--accent-forest)]" />
+                    Explorar R2 (files/)
+                  </button>
+                )}
                 {form.fileName && (
                   <span className="font-mono text-[11px] text-[var(--accent-forest)]">
                     {form.fileName} ({formatBytes(form.fileSizeBytes)})
                   </span>
                 )}
               </div>
+
+              {r2PickerTarget === "deliverable" && (
+                <R2FolderPicker
+                  folders={[
+                    { label: "files/", prefix: "files/" },
+                    { label: "deliverables/", prefix: "deliverables/" },
+                    { label: "Todo", prefix: "" },
+                  ]}
+                  activePrefix={r2Prefix}
+                  files={r2Files}
+                  loading={r2Loading}
+                  search={r2Search}
+                  placeholder="Filtrar archivos en R2..."
+                  onSelectFolder={loadR2Files}
+                  onRefresh={() => loadR2Files(r2Prefix)}
+                  onSearchChange={setR2Search}
+                  onPick={(f) => {
+                    setForm((prev) => ({
+                      ...prev,
+                      fileKey: f.key,
+                      fileName: f.name,
+                      fileSizeBytes: f.size,
+                    }));
+                    setR2PickerTarget(null);
+                  }}
+                />
+              )}
             </div>
           </div>
 

@@ -3,6 +3,7 @@ import {
   GetObjectCommand,
   PutObjectCommand,
   DeleteObjectCommand,
+  ListObjectsV2Command,
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
@@ -105,6 +106,42 @@ export async function deleteR2Object(fileKey: string): Promise<void> {
       Key: fileKey,
     })
   );
+}
+
+export interface R2ListedObject {
+  key: string;
+  name: string;
+  size: number;
+  lastModified: string | null;
+}
+
+/**
+ * Lists objects in the R2 bucket under an optional prefix (e.g. "covers/" or "files/").
+ */
+export async function listR2Objects(prefix = ""): Promise<R2ListedObject[]> {
+  const client = getR2Client();
+  const cleanPrefix = prefix.replace(/^\/+/, "");
+  const res = await client.send(
+    new ListObjectsV2Command({
+      Bucket: bucketName,
+      Prefix: cleanPrefix || undefined,
+      MaxKeys: 500,
+    })
+  );
+
+  const items = (res.Contents ?? [])
+    .filter((obj): obj is { Key: string; Size?: number; LastModified?: Date } =>
+      Boolean(obj.Key && !obj.Key.endsWith("/"))
+    )
+    .map((obj) => ({
+      key: obj.Key,
+      name: obj.Key.split("/").pop() || obj.Key,
+      size: obj.Size ?? 0,
+      lastModified: obj.LastModified ? obj.LastModified.toISOString() : null,
+    }));
+
+  items.sort((a, b) => a.key.localeCompare(b.key));
+  return items;
 }
 
 export function getPublicMediaUrl(fileKey: string): string {
