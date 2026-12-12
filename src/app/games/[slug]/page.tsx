@@ -21,6 +21,7 @@ import {
 } from "@/lib/r2";
 import { GameGallery } from "@/components/GameGallery";
 import { GamePurchaseActions } from "@/components/GamePurchaseActions";
+import { YouTubeVideoGallery } from "@/components/YouTubeVideoGallery";
 
 export const dynamic = "force-dynamic";
 
@@ -208,6 +209,8 @@ export default async function GameDetailPage({
           </div>
         </div>
       </div>
+
+      <YouTubeVideoGallery urls={game.youtubeUrls} title={title} t={t} />
     </div>
   );
 }

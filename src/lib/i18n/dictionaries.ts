@@ -90,6 +90,9 @@ export const dictionaries = {
       buyNow: "Comprar ahora",
       instantDownloadNote:
         "Descarga digital instantánea (ZIP/PDF). Si compras como invitado recibirás el enlace por email y podrás reclamarlo en tu cuenta cuando quieras.",
+      videosTitle: "Galería de vídeos",
+      playVideo: "Reproducir vídeo",
+      closeVideo: "Cerrar vídeo",
     },
     cart: {
       title: "Tu Carrito",
@@ -273,6 +276,9 @@ export const dictionaries = {
       buyNow: "Buy now",
       instantDownloadNote:
         "Instant digital download (ZIP/PDF). Guest buyers receive an email download link and can claim purchases into an account anytime.",
+      videosTitle: "Video Gallery",
+      playVideo: "Play video",
+      closeVideo: "Close video",
     },
     cart: {
       title: "Your Cart",

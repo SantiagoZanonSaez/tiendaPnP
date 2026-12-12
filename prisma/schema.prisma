@@ -133,6 +133,7 @@ model Game {
 
   coverImageUrl String
   galleryUrls   String[]        @default([])
+  youtubeUrls   String[]        @default([])
 
   // Single consolidated deliverable stored privately in R2 (or local dev fallback)
   fileKey       String?

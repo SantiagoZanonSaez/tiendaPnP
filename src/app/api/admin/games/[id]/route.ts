@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { deleteR2Object } from "@/lib/r2";
 import { resolveMediaUrl } from "@/lib/media";
+import { normalizeYouTubeUrl } from "@/lib/youtube";
 
 const updateSchema = z.object({
   published: z.boolean().optional(),
@@ -39,6 +40,7 @@ const updateSchema = z.object({
   componentsEn: z.string().trim().min(1).max(500).optional(),
   coverImageUrl: z.string().trim().min(1).optional(),
   galleryUrls: z.array(z.string().trim().min(1)).optional(),
+  youtubeUrls: z.array(z.string().trim().min(1)).max(10).optional(),
   fileKey: z.string().trim().nullable().optional(),
   fileName: z.string().trim().nullable().optional(),
   fileSizeBytes: z.number().int().nullable().optional(),
@@ -78,6 +80,17 @@ export async function PATCH(
         : {}),
       ...(parsed.data.galleryUrls
         ? { galleryUrls: parsed.data.galleryUrls.map(resolveMediaUrl) }
+        : {}),
+      ...(parsed.data.youtubeUrls
+        ? {
+            youtubeUrls: Array.from(
+              new Set(
+                parsed.data.youtubeUrls
+                  .map((url) => normalizeYouTubeUrl(url))
+                  .filter((url): url is string => Boolean(url))
+              )
+            ).slice(0, 10),
+          }
         : {}),
       ...(fileChanged ? { fileUpdatedAt: new Date() } : {}),
     },

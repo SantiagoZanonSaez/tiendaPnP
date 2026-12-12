@@ -17,11 +17,17 @@ import {
   Ticket,
   Trash2,
   Upload,
+  Video,
   X,
 } from "lucide-react";
 import type { Dictionary, Locale } from "@/lib/i18n/dictionaries";
 import { formatBytes, formatUsd, slugify } from "@/lib/format";
 import { resolveMediaUrl } from "@/lib/media";
+import {
+  extractYouTubeId,
+  getYouTubeThumbnailUrl,
+  normalizeYouTubeUrl,
+} from "@/lib/youtube";
 
 export interface AdminGameRecord {
   id: string;
@@ -48,6 +54,7 @@ export interface AdminGameRecord {
   componentsEn: string;
   coverImageUrl: string;
   galleryUrls: string[];
+  youtubeUrls: string[];
   fileKey: string | null;
   fileName: string | null;
   fileSizeBytes: number | null;
@@ -225,6 +232,7 @@ const emptyForm = (): Omit<AdminGameRecord, "id"> => ({
   componentsEn: "2 six-sided dice and pencil",
   coverImageUrl: "/covers/bastion-solstice.svg",
   galleryUrls: [],
+  youtubeUrls: [],
   fileKey: "",
   fileName: "",
   fileSizeBytes: null,
@@ -252,6 +260,7 @@ export function AdminDashboard({
   const [tab, setTab] = useState<"games" | "orders" | "codes" | "banner">("games");
   const [banners, setBanners] = useState<HeroBannerItem[]>(heroBanners);
   const [bannerBusy, setBannerBusy] = useState(false);
+  const [youtubeInput, setYoutubeInput] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<Omit<AdminGameRecord, "id">>(emptyForm());
@@ -280,12 +289,14 @@ export function AdminDashboard({
     setForm(emptyForm());
     setShowForm(true);
     setR2PickerTarget(null);
+    setYoutubeInput("");
     setMessage(null);
   }
 
   function startEdit(g: AdminGameRecord) {
     setEditingId(g.id);
     setR2PickerTarget(null);
+    setYoutubeInput("");
     setForm({
       slug: g.slug,
       published: g.published,
@@ -310,6 +321,7 @@ export function AdminDashboard({
       componentsEn: g.componentsEn,
       coverImageUrl: g.coverImageUrl,
       galleryUrls: g.galleryUrls,
+      youtubeUrls: g.youtubeUrls ?? [],
       fileKey: g.fileKey ?? "",
       fileName: g.fileName ?? "",
       fileSizeBytes: g.fileSizeBytes,
@@ -536,6 +548,26 @@ export function AdminDashboard({
     }
     setNewCode("");
     router.refresh();
+  }
+
+  function handleAddYoutubeUrl() {
+    const normalized = normalizeYouTubeUrl(youtubeInput);
+    if (!normalized) {
+      setMessage("URL de YouTube no válida.");
+      return;
+    }
+    if (form.youtubeUrls.length >= 10) {
+      setMessage("Máximo 10 vídeos por juego.");
+      return;
+    }
+    if (!form.youtubeUrls.includes(normalized)) {
+      setForm((prev) => ({
+        ...prev,
+        youtubeUrls: [...prev.youtubeUrls, normalized],
+      }));
+    }
+    setYoutubeInput("");
+    setMessage(null);
   }
 
   async function handleUploadBanners(fileList: FileList) {
@@ -1161,6 +1193,85 @@ export function AdminDashboard({
                   }));
                 }}
               />
+            )}
+          </div>
+
+          {/* YouTube Video Gallery (0-10 URLs) */}
+          <div className="space-y-3 rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-semibold text-[var(--ink)]">
+                  Galería de vídeos de YouTube ({form.youtubeUrls.length} / 10)
+                </p>
+                <p className="text-[11px] text-[var(--ink-muted)]">
+                  Pega URLs de YouTube (watch, youtu.be o shorts). Se mostrarán como miniaturas desplazables que abren un reproductor emergente.
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <input
+                type="url"
+                value={youtubeInput}
+                onChange={(e) => setYoutubeInput(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleAddYoutubeUrl();
+                  }
+                }}
+                placeholder="https://www.youtube.com/watch?v=..."
+                disabled={form.youtubeUrls.length >= 10}
+                className="flex-1 rounded-xl border border-[var(--border-warm)] bg-white px-3 py-2 font-mono text-xs disabled:opacity-50"
+              />
+              <button
+                type="button"
+                disabled={form.youtubeUrls.length >= 10 || !youtubeInput.trim()}
+                onClick={handleAddYoutubeUrl}
+                className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--ink)] px-4 py-2 text-xs font-semibold text-white transition hover:bg-[var(--accent-terracotta)] disabled:opacity-50"
+              >
+                <Video className="h-3.5 w-3.5" />
+                Añadir vídeo
+              </button>
+            </div>
+
+            {form.youtubeUrls.length > 0 && (
+              <div className="flex gap-2.5 overflow-x-auto pb-1">
+                {form.youtubeUrls.map((url, idx) => {
+                  const videoId = extractYouTubeId(url);
+                  return (
+                    <div
+                      key={url + idx}
+                      className="relative w-36 shrink-0 overflow-hidden rounded-lg border border-[var(--border-warm)] bg-black"
+                    >
+                      {videoId ? (
+                        <img
+                          src={getYouTubeThumbnailUrl(videoId)}
+                          alt={`YouTube ${idx + 1}`}
+                          className="aspect-video w-full object-cover"
+                        />
+                      ) : (
+                        <div className="flex aspect-video items-center justify-center text-[10px] text-white">
+                          {url}
+                        </div>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setForm((prev) => ({
+                            ...prev,
+                            youtubeUrls: prev.youtubeUrls.filter((_, i) => i !== idx),
+                          }))
+                        }
+                        className="absolute top-1 right-1 rounded-full bg-black/75 p-1 text-white hover:bg-red-700"
+                        title="Quitar vídeo"
+                      >
+                        <X className="h-3 w-3" />
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
             )}
           </div>
 

@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { slugify } from "@/lib/format";
 import { resolveMediaUrl } from "@/lib/media";
+import { normalizeYouTubeUrl } from "@/lib/youtube";
 
 const gameSchema = z.object({
   slug: z.string().trim().max(120).optional().nullable(),
@@ -38,6 +39,7 @@ const gameSchema = z.object({
   componentsEn: z.string().trim().min(1).max(500),
   coverImageUrl: z.string().trim().min(1),
   galleryUrls: z.array(z.string().trim().min(1)).default([]),
+  youtubeUrls: z.array(z.string().trim().min(1)).max(10).default([]),
   fileKey: z.string().trim().nullable().optional(),
   fileName: z.string().trim().nullable().optional(),
   fileSizeBytes: z.number().int().nullable().optional(),
@@ -90,12 +92,21 @@ export async function POST(request: Request) {
     );
   }
 
+  const normalizedYoutubeUrls = Array.from(
+    new Set(
+      parsed.data.youtubeUrls
+        .map((url) => normalizeYouTubeUrl(url))
+        .filter((url): url is string => Boolean(url))
+    )
+  ).slice(0, 10);
+
   const game = await prisma.game.create({
     data: {
       ...parsed.data,
       slug,
       coverImageUrl: resolveMediaUrl(parsed.data.coverImageUrl),
       galleryUrls: parsed.data.galleryUrls.map(resolveMediaUrl),
+      youtubeUrls: normalizedYoutubeUrls,
       fileKey: parsed.data.fileKey || null,
       fileName: parsed.data.fileName || null,
       fileSizeBytes: parsed.data.fileSizeBytes ?? null,
