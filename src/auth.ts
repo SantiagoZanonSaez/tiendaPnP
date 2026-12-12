@@ -72,6 +72,7 @@ export const authFeatureFlags = {
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   adapter: PrismaAdapter(prisma) as Adapter,
+  trustHost: true,
   session: { strategy: "jwt" },
   pages: {
     signIn: "/login",
