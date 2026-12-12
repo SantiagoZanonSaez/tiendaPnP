@@ -26,7 +26,8 @@ export function resolveMediaUrl(url: string): string {
   if (
     cleanKey.startsWith("covers/") ||
     cleanKey.startsWith("media/") ||
-    cleanKey.startsWith("herobanner/")
+    cleanKey.startsWith("herobanner/") ||
+    cleanKey.startsWith("game-content/")
   ) {
     return `/api/media/${cleanKey
       .split("/")

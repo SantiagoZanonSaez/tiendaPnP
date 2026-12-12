@@ -27,7 +27,10 @@ export async function GET(request: Request) {
     const files = objects.map((obj) => ({
       ...obj,
       mediaUrl:
-        obj.key.startsWith("covers/") || obj.key.startsWith("media/")
+        obj.key.startsWith("covers/") ||
+        obj.key.startsWith("media/") ||
+        obj.key.startsWith("game-content/") ||
+        obj.key.startsWith("herobanner/")
           ? getPublicMediaUrl(obj.key)
           : null,
     }));

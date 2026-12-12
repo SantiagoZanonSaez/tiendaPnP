@@ -13,6 +13,12 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getDictionary } from "@/lib/i18n/server";
 import { formatBytes, formatUsd } from "@/lib/format";
+import {
+  getPublicMediaUrl,
+  isImageKey,
+  isR2Configured,
+  listR2Objects,
+} from "@/lib/r2";
 import { GameGallery } from "@/components/GameGallery";
 import { GamePurchaseActions } from "@/components/GamePurchaseActions";
 
@@ -34,17 +40,28 @@ export default async function GameDetailPage({
     notFound();
   }
 
-  const ownedEntry = session?.user?.id
-    ? await prisma.libraryEntry.findUnique({
-        where: {
-          userId_gameId: {
-            userId: session.user.id,
-            gameId: game.id,
+  const [ownedEntry, folderImages] = await Promise.all([
+    session?.user?.id
+      ? prisma.libraryEntry.findUnique({
+          where: {
+            userId_gameId: {
+              userId: session.user.id,
+              gameId: game.id,
+            },
           },
-        },
-        select: { id: true },
-      })
-    : null;
+          select: { id: true },
+        })
+      : Promise.resolve(null),
+    isR2Configured()
+      ? listR2Objects(`game-content/${game.slug}/`)
+          .then((objs) =>
+            objs
+              .filter((o) => isImageKey(o.key))
+              .map((o) => getPublicMediaUrl(o.key))
+          )
+          .catch(() => [])
+      : Promise.resolve([]),
+  ]);
 
   const title = locale === "en" ? game.titleEn : game.titleEs;
   const tagline = locale === "en" ? game.taglineEn : game.taglineEs;
@@ -69,7 +86,7 @@ export default async function GameDetailPage({
         {/* Left: Image Gallery */}
         <div className="lg:col-span-6">
           <GameGallery
-            images={[game.coverImageUrl, ...game.galleryUrls]}
+            images={[game.coverImageUrl, ...game.galleryUrls, ...folderImages]}
             title={title}
           />
         </div>

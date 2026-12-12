@@ -15,7 +15,8 @@ export function GameGallery({
   );
   const [selected, setSelected] = useState(0);
 
-  const current = uniqueImages[selected] ?? uniqueImages[0];
+  const safeSelected = selected < uniqueImages.length ? selected : 0;
+  const current = uniqueImages[safeSelected] ?? uniqueImages[0];
 
   return (
     <div className="space-y-3">
@@ -30,14 +31,14 @@ export function GameGallery({
       </div>
 
       {uniqueImages.length > 1 && (
-        <div className="grid grid-cols-4 gap-2.5">
+        <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-5">
           {uniqueImages.map((src, idx) => (
             <button
               key={src + idx}
               type="button"
               onClick={() => setSelected(idx)}
               className={`aspect-square overflow-hidden rounded-xl border-2 transition ${
-                selected === idx
+                safeSelected === idx
                   ? "border-[var(--accent-terracotta)] shadow-xs"
                   : "border-transparent opacity-75 hover:opacity-100"
               }`}

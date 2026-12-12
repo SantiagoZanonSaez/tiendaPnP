@@ -17,6 +17,7 @@ import {
   Ticket,
   Trash2,
   Upload,
+  X,
 } from "lucide-react";
 import type { Dictionary, Locale } from "@/lib/i18n/dictionaries";
 import { formatBytes, formatUsd, slugify } from "@/lib/format";
@@ -255,13 +256,15 @@ export function AdminDashboard({
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<Omit<AdminGameRecord, "id">>(emptyForm());
   const [saving, setSaving] = useState(false);
-  const [uploading, setUploading] = useState<"cover" | "deliverable" | null>(null);
+  const [uploading, setUploading] = useState<"cover" | "deliverable" | "gallery" | null>(
+    null
+  );
   const [message, setMessage] = useState<string | null>(null);
 
   // R2 bucket browser state
-  const [r2PickerTarget, setR2PickerTarget] = useState<"cover" | "deliverable" | null>(
-    null
-  );
+  const [r2PickerTarget, setR2PickerTarget] = useState<
+    "cover" | "deliverable" | "gallery" | null
+  >(null);
   const [r2Prefix, setR2Prefix] = useState<string>("covers/");
   const [r2Files, setR2Files] = useState<R2PickerFile[]>([]);
   const [r2Loading, setR2Loading] = useState(false);
@@ -393,15 +396,58 @@ export function AdminDashboard({
     }
   }
 
-  async function toggleR2Picker(target: "cover" | "deliverable") {
+  async function toggleR2Picker(target: "cover" | "deliverable" | "gallery") {
     if (r2PickerTarget === target) {
       setR2PickerTarget(null);
       return;
     }
-    const defaultPrefix = target === "cover" ? "covers/" : "files/";
+    const slug = slugify(form.slug || form.titleEn || form.titleEs || "");
+    const defaultPrefix =
+      target === "cover"
+        ? "covers/"
+        : target === "gallery"
+          ? slug
+            ? `game-content/${slug}/`
+            : "game-content/"
+          : "files/";
     setR2PickerTarget(target);
     setR2Search("");
     await loadR2Files(defaultPrefix);
+  }
+
+  async function uploadGalleryFiles(fileList: FileList) {
+    if (fileList.length === 0) return;
+    const slug = slugify(form.slug || form.titleEn || form.titleEs || "general");
+    setUploading("gallery");
+    setMessage(null);
+    try {
+      const addedUrls: string[] = [];
+      for (const file of Array.from(fileList)) {
+        const fd = new FormData();
+        fd.append("file", file);
+        fd.append("slug", slug);
+        const res = await fetch("/api/admin/game-content", {
+          method: "POST",
+          body: fd,
+        });
+        const data = (await res.json()) as {
+          file?: { url: string };
+          error?: string;
+        };
+        if (!res.ok || !data.file?.url) {
+          throw new Error(data.error || "Error subiendo imagen de galería");
+        }
+        addedUrls.push(data.file.url);
+      }
+      setForm((prev) => ({
+        ...prev,
+        galleryUrls: Array.from(new Set([...prev.galleryUrls, ...addedUrls])),
+      }));
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Upload error");
+    } finally {
+      setUploading(null);
+    }
   }
 
   async function handleSaveGame(e: React.FormEvent) {
@@ -1011,6 +1057,111 @@ export function AdminDashboard({
                 />
               )}
             </div>
+          </div>
+
+          {/* Game Content Gallery (R2 game-content/) */}
+          <div className="space-y-3 rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] p-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p className="text-xs font-semibold text-[var(--ink)]">
+                  Galería de miniaturas (carpeta R2 <code className="font-mono">game-content/</code>)
+                </p>
+                <p className="text-[11px] text-[var(--ink-muted)]">
+                  Se muestran bajo la imagen principal junto a la portada. Las imágenes subidas en <code className="font-mono">game-content/{slugify(form.slug || form.titleEn || form.titleEs || "slug")}/</code> también se cargan automáticamente.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--border-warm)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--bg-linen)]">
+                  <ImagePlus className="h-3.5 w-3.5" />
+                  {uploading === "gallery" ? "Subiendo..." : "Subir imágenes"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    className="hidden"
+                    onChange={(e) => {
+                      if (e.target.files) {
+                        uploadGalleryFiles(e.target.files);
+                        e.target.value = "";
+                      }
+                    }}
+                  />
+                </label>
+                {r2Ready && (
+                  <button
+                    type="button"
+                    onClick={() => toggleR2Picker("gallery")}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-warm)] bg-white px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--bg-linen)]"
+                  >
+                    <FolderOpen className="h-3.5 w-3.5 text-[var(--accent-terracotta)]" />
+                    Explorar R2 (game-content/)
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {form.galleryUrls.length > 0 && (
+              <div className="grid grid-cols-3 gap-2.5 sm:grid-cols-6">
+                {form.galleryUrls.map((url, idx) => (
+                  <div
+                    key={url + idx}
+                    className="group relative aspect-square overflow-hidden rounded-lg border border-[var(--border-warm)] bg-white"
+                  >
+                    <img
+                      src={resolveMediaUrl(url)}
+                      alt={`Gallery ${idx + 1}`}
+                      className="h-full w-full object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setForm((prev) => ({
+                          ...prev,
+                          galleryUrls: prev.galleryUrls.filter((_, i) => i !== idx),
+                        }))
+                      }
+                      className="absolute top-1 right-1 rounded-full bg-black/70 p-1 text-white opacity-90 transition hover:bg-red-700"
+                      title="Quitar de la galería"
+                    >
+                      <X className="h-3 w-3" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {r2PickerTarget === "gallery" && (
+              <R2FolderPicker
+                folders={[
+                  { label: "game-content/", prefix: "game-content/" },
+                  ...(slugify(form.slug || form.titleEn || form.titleEs)
+                    ? [
+                        {
+                          label: `game-content/${slugify(form.slug || form.titleEn || form.titleEs)}/`,
+                          prefix: `game-content/${slugify(form.slug || form.titleEn || form.titleEs)}/`,
+                        },
+                      ]
+                    : []),
+                  { label: "Todo", prefix: "" },
+                ]}
+                activePrefix={r2Prefix}
+                files={r2Files}
+                loading={r2Loading}
+                search={r2Search}
+                placeholder="Filtrar imágenes de game-content/..."
+                showThumbnails
+                onSelectFolder={loadR2Files}
+                onRefresh={() => loadR2Files(r2Prefix)}
+                onSearchChange={setR2Search}
+                onPick={(f) => {
+                  const nextUrl = f.mediaUrl || resolveMediaUrl(f.key);
+                  setForm((prev) => ({
+                    ...prev,
+                    galleryUrls: Array.from(new Set([...prev.galleryUrls, nextUrl])),
+                  }));
+                }}
+              />
+            )}
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-4">
