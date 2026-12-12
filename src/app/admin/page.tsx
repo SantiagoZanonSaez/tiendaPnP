@@ -2,7 +2,12 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getDictionary } from "@/lib/i18n/server";
-import { isR2Configured } from "@/lib/r2";
+import {
+  getPublicMediaUrl,
+  isImageKey,
+  isR2Configured,
+  listR2Objects,
+} from "@/lib/r2";
 import { AdminDashboard } from "@/components/AdminDashboard";
 
 export const dynamic = "force-dynamic";
@@ -17,7 +22,9 @@ export default async function AdminPage() {
     redirect("/");
   }
 
-  const [games, orders, codes] = await Promise.all([
+  const r2Ready = isR2Configured();
+
+  const [games, orders, codes, heroBanners] = await Promise.all([
     prisma.game.findMany({ orderBy: { createdAt: "desc" } }),
     prisma.order.findMany({
       orderBy: { createdAt: "desc" },
@@ -32,6 +39,18 @@ export default async function AdminPage() {
         game: { select: { titleEs: true, titleEn: true } },
       },
     }),
+    r2Ready
+      ? listR2Objects("herobanner/")
+          .then((objs) =>
+            objs
+              .filter((o) => isImageKey(o.key))
+              .map((o) => ({
+                ...o,
+                url: getPublicMediaUrl(o.key),
+              }))
+          )
+          .catch(() => [])
+      : Promise.resolve([]),
   ]);
 
   return (
@@ -50,7 +69,8 @@ export default async function AdminPage() {
         items: o.items,
       }))}
       codes={codes}
-      r2Ready={isR2Configured()}
+      heroBanners={heroBanners}
+      r2Ready={r2Ready}
     />
   );
 }

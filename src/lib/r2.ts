@@ -80,6 +80,32 @@ export async function getR2Object(fileKey: string): Promise<{
 }
 
 /**
+ * Uploads an object directly from the server to R2 (no browser CORS needed).
+ */
+export async function uploadR2Object(
+  fileKey: string,
+  body: Uint8Array,
+  contentType: string
+): Promise<void> {
+  const client = getR2Client();
+  await client.send(
+    new PutObjectCommand({
+      Bucket: bucketName,
+      Key: fileKey,
+      Body: body,
+      ContentType: contentType,
+    })
+  );
+}
+
+const IMAGE_EXTENSIONS = [".avif", ".webp", ".png", ".jpg", ".jpeg", ".gif", ".svg"];
+
+export function isImageKey(fileKey: string): boolean {
+  const lower = fileKey.toLowerCase();
+  return IMAGE_EXTENSIONS.some((ext) => lower.endsWith(ext));
+}
+
+/**
  * Generates a short-lived presigned upload URL for admin uploads (covers/deliverables).
  */
 export async function createPresignedUploadUrl(

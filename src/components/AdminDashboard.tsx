@@ -74,6 +74,14 @@ export interface AdminCodeRecord {
   game: { titleEs: string; titleEn: string };
 }
 
+export interface HeroBannerItem {
+  key: string;
+  name: string;
+  size: number;
+  lastModified: string | null;
+  url: string;
+}
+
 interface R2PickerFile {
   key: string;
   name: string;
@@ -228,6 +236,7 @@ export function AdminDashboard({
   games,
   orders,
   codes,
+  heroBanners,
   r2Ready,
 }: {
   locale: Locale;
@@ -235,10 +244,13 @@ export function AdminDashboard({
   games: AdminGameRecord[];
   orders: AdminOrderRecord[];
   codes: AdminCodeRecord[];
+  heroBanners: HeroBannerItem[];
   r2Ready: boolean;
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState<"games" | "orders" | "codes">("games");
+  const [tab, setTab] = useState<"games" | "orders" | "codes" | "banner">("games");
+  const [banners, setBanners] = useState<HeroBannerItem[]>(heroBanners);
+  const [bannerBusy, setBannerBusy] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<Omit<AdminGameRecord, "id">>(emptyForm());
@@ -480,6 +492,59 @@ export function AdminDashboard({
     router.refresh();
   }
 
+  async function handleUploadBanners(fileList: FileList) {
+    if (fileList.length === 0) return;
+    setBannerBusy(true);
+    setMessage(null);
+    try {
+      const uploaded: HeroBannerItem[] = [];
+      for (const file of Array.from(fileList)) {
+        const fd = new FormData();
+        fd.append("file", file);
+        const res = await fetch("/api/admin/herobanner", {
+          method: "POST",
+          body: fd,
+        });
+        const data = (await res.json()) as {
+          file?: HeroBannerItem;
+          error?: string;
+        };
+        if (!res.ok || !data.file) {
+          throw new Error(data.error || "Error subiendo imagen");
+        }
+        uploaded.push(data.file);
+      }
+      setBanners((prev) => [...prev, ...uploaded]);
+      router.refresh();
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Error subiendo banner");
+    } finally {
+      setBannerBusy(false);
+    }
+  }
+
+  async function handleDeleteBanner(key: string) {
+    setBannerBusy(true);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/admin/herobanner", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key }),
+      });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        throw new Error(data.error || "No se pudo borrar la imagen");
+      }
+      setBanners((prev) => prev.filter((b) => b.key !== key));
+      router.refresh();
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Error borrando banner");
+    } finally {
+      setBannerBusy(false);
+    }
+  }
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -551,6 +616,18 @@ export function AdminDashboard({
         >
           <Ticket className="h-4 w-4" />
           {t.admin.codesTab} ({codes.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("banner")}
+          className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold ${
+            tab === "banner"
+              ? "bg-[var(--ink)] text-white"
+              : "bg-[var(--bg-card)] text-[var(--ink-muted)]"
+          }`}
+        >
+          <ImagePlus className="h-4 w-4" />
+          Hero Banner ({banners.length})
         </button>
       </div>
 
@@ -1170,6 +1247,87 @@ export function AdminDashboard({
               </tbody>
             </table>
           </div>
+        </div>
+      )}
+      {/* Hero Banner Tab */}
+      {tab === "banner" && (
+        <div className="mt-6 space-y-6">
+          <div className="flex flex-col justify-between gap-4 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] p-5 sm:flex-row sm:items-center">
+            <div>
+              <h2 className="font-display text-lg font-bold text-[var(--ink)]">
+                Imágenes del Hero Banner (carpeta R2 <code className="font-mono text-sm">herobanner/</code>)
+              </h2>
+              <p className="mt-1 text-xs text-[var(--ink-muted)]">
+                Se muestran a ancho completo en la portada. Si subes varias, rotarán automáticamente como carrusel. Recomendado: formato panorámico (ej. 1920×420 px).
+              </p>
+            </div>
+
+            <label
+              className={`inline-flex cursor-pointer items-center gap-2 self-start rounded-xl px-4 py-2.5 text-sm font-semibold text-white shadow-xs transition ${
+                r2Ready && !bannerBusy
+                  ? "bg-[var(--accent-terracotta)] hover:bg-[var(--accent-terracotta-dark)]"
+                  : "pointer-events-none bg-stone-400"
+              }`}
+            >
+              <Upload className="h-4 w-4" />
+              {bannerBusy ? "Procesando..." : "Subir imagen(es)"}
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                disabled={!r2Ready || bannerBusy}
+                className="hidden"
+                onChange={(e) => {
+                  if (e.target.files) {
+                    handleUploadBanners(e.target.files);
+                    e.target.value = "";
+                  }
+                }}
+              />
+            </label>
+          </div>
+
+          {banners.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-[var(--border-warm)] bg-[var(--bg-card)] p-10 text-center text-sm text-[var(--ink-muted)]">
+              No hay imágenes en <code className="font-mono">herobanner/</code> todavía. Sube la primera imagen arriba.
+            </div>
+          ) : (
+            <div className="grid gap-4 sm:grid-cols-2">
+              {banners.map((b) => (
+                <div
+                  key={b.key}
+                  className="overflow-hidden rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] shadow-xs"
+                >
+                  <div className="h-40 w-full bg-[var(--bg-linen)]">
+                    <img
+                      src={b.url}
+                      alt={b.name}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                  <div className="flex items-center justify-between gap-3 p-3.5">
+                    <div className="min-w-0">
+                      <p className="truncate font-mono text-xs font-semibold text-[var(--ink)]">
+                        {b.key}
+                      </p>
+                      <p className="font-mono text-[11px] text-[var(--ink-muted)]">
+                        {formatBytes(b.size)}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      disabled={bannerBusy}
+                      onClick={() => handleDeleteBanner(b.key)}
+                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      Borrar
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
     </div>

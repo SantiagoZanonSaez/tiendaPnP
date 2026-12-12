@@ -22,9 +22,11 @@ export async function GET(
     .join("/")
     .replace(/^\/+/, "");
 
-  // Only allow public media/cover prefixes and block path traversal; never expose private deliverables
+  // Only allow public media/cover/herobanner prefixes and block path traversal; never expose private deliverables
   const allowedPrefix =
-    decodedKey.startsWith("media/") || decodedKey.startsWith("covers/");
+    decodedKey.startsWith("media/") ||
+    decodedKey.startsWith("covers/") ||
+    decodedKey.startsWith("herobanner/");
   if (!allowedPrefix || decodedKey.includes("..")) {
     return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   }

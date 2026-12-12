@@ -23,7 +23,11 @@ export function resolveMediaUrl(url: string): string {
     return trimmed;
   }
   const cleanKey = trimmed.replace(/^\/+/, "");
-  if (cleanKey.startsWith("covers/") || cleanKey.startsWith("media/")) {
+  if (
+    cleanKey.startsWith("covers/") ||
+    cleanKey.startsWith("media/") ||
+    cleanKey.startsWith("herobanner/")
+  ) {
     return `/api/media/${cleanKey
       .split("/")
       .map((segment) => encodeURIComponent(segment))
