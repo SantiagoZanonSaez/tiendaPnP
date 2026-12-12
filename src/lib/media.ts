@@ -7,7 +7,7 @@ const LOCAL_SAMPLE_COVERS = new Set([
 
 /**
  * Resolves cover/gallery URLs so R2 keys such as "covers/foo.avif" or "/covers/foo.avif"
- * are served via /api/media/<encodedKey>, while preserving external URLs and local demo SVGs.
+ * are served via /api/media/covers/foo.avif, while preserving external URLs and local demo SVGs.
  */
 export function resolveMediaUrl(url: string): string {
   const trimmed = url.trim();
@@ -24,7 +24,10 @@ export function resolveMediaUrl(url: string): string {
   }
   const cleanKey = trimmed.replace(/^\/+/, "");
   if (cleanKey.startsWith("covers/") || cleanKey.startsWith("media/")) {
-    return `/api/media/${encodeURIComponent(cleanKey)}`;
+    return `/api/media/${cleanKey
+      .split("/")
+      .map((segment) => encodeURIComponent(segment))
+      .join("/")}`;
   }
   return trimmed;
 }

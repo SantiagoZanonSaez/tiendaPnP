@@ -6,10 +6,10 @@ import {
 } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
-const accountId = process.env.R2_ACCOUNT_ID;
-const accessKeyId = process.env.R2_ACCESS_KEY_ID;
-const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY;
-const bucketName = process.env.R2_BUCKET_NAME || "tienda-pnp-files";
+const accountId = process.env.R2_ACCOUNT_ID?.trim();
+const accessKeyId = process.env.R2_ACCESS_KEY_ID?.trim();
+const secretAccessKey = process.env.R2_SECRET_ACCESS_KEY?.trim();
+const bucketName = (process.env.R2_BUCKET_NAME || "tienda-pnp-files").trim();
 
 export function isR2Configured(): boolean {
   return Boolean(accountId && accessKeyId && secretAccessKey && bucketName);
@@ -27,6 +27,8 @@ function getR2Client(): S3Client {
       accessKeyId,
       secretAccessKey,
     },
+    requestChecksumCalculation: "WHEN_REQUIRED",
+    responseChecksumValidation: "WHEN_REQUIRED",
   });
 }
 
@@ -51,20 +53,29 @@ export async function createPresignedDownloadUrl(
 }
 
 /**
- * Generates a short-lived presigned inline URL for cover and gallery images in R2.
+ * Fetches an object directly from R2 for streaming public media (covers/gallery).
  */
-export async function createPresignedMediaUrl(
-  fileKey: string,
-  expiresInSeconds = 3600
-): Promise<string> {
+export async function getR2Object(fileKey: string): Promise<{
+  bytes: Uint8Array;
+  contentType?: string;
+}> {
   const client = getR2Client();
-  const command = new GetObjectCommand({
-    Bucket: bucketName,
-    Key: fileKey,
-    ResponseContentDisposition: "inline",
-  });
+  const res = await client.send(
+    new GetObjectCommand({
+      Bucket: bucketName,
+      Key: fileKey,
+    })
+  );
 
-  return getSignedUrl(client, command, { expiresIn: expiresInSeconds });
+  if (!res.Body) {
+    throw new Error(`Empty response body for R2 key: ${fileKey}`);
+  }
+
+  const bytes = await res.Body.transformToByteArray();
+  return {
+    bytes,
+    contentType: res.ContentType,
+  };
 }
 
 /**
@@ -101,5 +112,9 @@ export function getPublicMediaUrl(fileKey: string): string {
   if (base) {
     return `${base}/${fileKey}`;
   }
-  return `/api/media/${encodeURIComponent(fileKey)}`;
+  const cleanKey = fileKey.replace(/^\/+/, "");
+  return `/api/media/${cleanKey
+    .split("/")
+    .map((segment) => encodeURIComponent(segment))
+    .join("/")}`;
 }
