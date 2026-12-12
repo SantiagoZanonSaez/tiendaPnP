@@ -721,7 +721,7 @@ export function AdminDashboard({
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-[var(--ink-muted)]">
-                Dificultad armado
+                Dificultad recorte
               </label>
               <select
                 value={form.craftDifficulty}

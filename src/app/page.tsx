@@ -101,7 +101,7 @@ export default async function HomePage() {
                 </h3>
                 <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
                   {locale === "es"
-                    ? "Cada juego detalla componentes necesarios, tiempo y dificultad de armado."
+                    ? "Cada juego detalla componentes necesarios, tiempo y dificultad de recorte."
                     : "Every game lists needed components, playtime, and build difficulty."}
                 </p>
               </div>
