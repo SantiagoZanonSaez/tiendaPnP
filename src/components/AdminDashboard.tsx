@@ -220,7 +220,7 @@ const emptyForm = (): Omit<AdminGameRecord, "id"> => ({
   maxPlayers: 4,
   playTimeMin: 20,
   playTimeMax: 45,
-  minAge: 10,
+  minAge: 8,
   craftDifficulty: "EASY",
   pageCount: 12,
   paperFormat: "A4 / US Letter",
@@ -825,7 +825,7 @@ export function AdminDashboard({
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-5">
             <div>
               <label className="mb-1 block text-xs font-semibold text-[var(--ink-muted)]">
                 Texto URL para SEO
@@ -877,6 +877,19 @@ export function AdminDashboard({
                   )
                 )}
               </select>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[var(--ink-muted)]">
+                Edad mínima (años)
+              </label>
+              <input
+                type="number"
+                min="3"
+                max="21"
+                value={form.minAge}
+                onChange={(e) => setForm({ ...form, minAge: Number(e.target.value) })}
+                className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] px-3 py-2 text-sm"
+              />
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-[var(--ink-muted)]">

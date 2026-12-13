@@ -75,7 +75,7 @@ export const dictionaries = {
       players: "Jugadores",
       duration: "Duración",
       minAge: "Edad mínima",
-      craftDifficulty: "Craft PnP",
+      craftDifficulty: "Recorte",
       pages: "Páginas",
       paperFormat: "Formato",
       componentsNeeded: "Componentes adicionales",

@@ -74,9 +74,9 @@ export function CatalogBrowser({
           <h2 className="font-display text-2xl font-bold text-[var(--ink)] sm:text-3xl">
             {t.catalog.title}
           </h2>
-          <p className="mt-1 text-sm text-[var(--ink-muted)]">
+          <!--<p className="mt-1 text-sm text-[var(--ink-muted)]">
             {t.catalog.subtitle}
-          </p>
+          </p>-->
         </div>
 
         {hasActiveFilters && (
