@@ -10,6 +10,7 @@ import {
   FileArchive,
   FolderOpen,
   ImagePlus,
+  Languages,
   Plus,
   Receipt,
   RefreshCw,
@@ -258,6 +259,7 @@ export function AdminDashboard({
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState<Omit<AdminGameRecord, "id">>(emptyForm());
   const [saving, setSaving] = useState(false);
+  const [translating, setTranslating] = useState(false);
   const [uploading, setUploading] = useState<"cover" | "deliverable" | "gallery" | null>(
     null
   );
@@ -448,6 +450,41 @@ export function AdminDashboard({
       setMessage(err instanceof Error ? err.message : "Upload error");
     } finally {
       setUploading(null);
+    }
+  }
+
+  async function handleTranslateToEnglish() {
+    setTranslating(true);
+    setMessage(null);
+    try {
+      const res = await fetch("/api/admin/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          taglineEs: form.taglineEs,
+          descriptionEs: form.descriptionEs,
+          componentsEs: form.componentsEs,
+        }),
+      });
+      const data = (await res.json()) as {
+        taglineEn?: string;
+        descriptionEn?: string;
+        componentsEn?: string;
+        error?: string;
+      };
+      if (!res.ok) {
+        throw new Error(data.error || "No se pudo traducir.");
+      }
+      setForm((prev) => ({
+        ...prev,
+        taglineEn: data.taglineEn ?? "",
+        descriptionEn: data.descriptionEn ?? "",
+        componentsEn: data.componentsEn ?? "",
+      }));
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Error al traducir");
+    } finally {
+      setTranslating(false);
     }
   }
 
@@ -732,10 +769,12 @@ export function AdminDashboard({
             </h2>
             <button
               type="button"
-              onClick={() => setShowForm(false)}
-              className="text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)]"
+              disabled={translating}
+              onClick={handleTranslateToEnglish}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] px-3.5 py-1.5 text-xs font-semibold text-[var(--ink)] transition hover:bg-[var(--bg-linen)] disabled:opacity-60"
             >
-              Cancelar
+              <Languages className="h-3.5 w-3.5 text-[var(--accent-terracotta)]" />
+              {translating ? "Traduciendo..." : "Traducir"}
             </button>
           </div>
 
@@ -1332,14 +1371,23 @@ export function AdminDashboard({
               </label>
             </div>
 
-            <button
-              type="submit"
-              disabled={saving}
-              className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent-forest)] px-5 py-2.5 text-sm font-semibold text-white hover:opacity-95 disabled:opacity-60"
-            >
-              <CheckCircle2 className="h-4 w-4" />
-              {t.admin.saveGame}
-            </button>
+            <div className="flex items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setShowForm(false)}
+                className="rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] px-4 py-2.5 text-sm font-semibold text-[var(--ink)] transition hover:bg-[var(--bg-linen)]"
+              >
+                Cancelar
+              </button>
+              <button
+                type="submit"
+                disabled={saving}
+                className="inline-flex items-center gap-2 rounded-xl bg-[var(--accent-forest)] px-5 py-2.5 text-sm font-semibold text-white hover:opacity-95 disabled:opacity-60"
+              >
+                <CheckCircle2 className="h-4 w-4" />
+                {t.admin.saveGame}
+              </button>
+            </div>
           </div>
         </form>
       )}
