@@ -3,7 +3,10 @@
 import { useMemo, useState } from "react";
 import { RotateCcw, Search } from "lucide-react";
 import type { Dictionary, Locale } from "@/lib/i18n/dictionaries";
+import { GAME_LANGUAGES } from "@/lib/game-languages";
 import { GameCard, type PublicGame } from "./GameCard";
+
+const FILTER_LANGUAGE_ORDER = ["es", "en", "fr", "de", "it", "pl"];
 
 export function CatalogBrowser({
   games,
@@ -19,11 +22,17 @@ export function CatalogBrowser({
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState<string>("ALL");
   const [players, setPlayers] = useState<string>("ALL");
-  const [difficulty, setDifficulty] = useState<string>("ALL");
-  const [priceFilter, setPriceFilter] = useState<string>("ALL");
+  const [language, setLanguage] = useState<string>("ALL");
   const [sort, setSort] = useState<string>("NEWEST");
 
   const ownedSet = useMemo(() => new Set(ownedGameIds), [ownedGameIds]);
+
+  const orderedLanguages = useMemo(() => {
+    const byCode = new Map(GAME_LANGUAGES.map((l) => [l.code as string, l]));
+    return FILTER_LANGUAGE_ORDER.map((code) => byCode.get(code)).filter(
+      (item): item is (typeof GAME_LANGUAGES)[number] => Boolean(item)
+    );
+  }, []);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -33,9 +42,10 @@ export function CatalogBrowser({
         if (!hay.includes(q)) return false;
       }
       if (category !== "ALL" && g.category !== category) return false;
-      if (difficulty !== "ALL" && g.craftDifficulty !== difficulty) return false;
-      if (priceFilter === "FREE" && g.priceCents > 0) return false;
-      if (priceFilter === "PAID" && g.priceCents === 0) return false;
+      if (language !== "ALL") {
+        const gameLangs = (g.languages ?? []).map((c) => c.toLowerCase());
+        if (!gameLangs.includes(language)) return false;
+      }
       if (players === "SOLO" && g.minPlayers > 1) return false;
       if (players === "TWO" && !(g.minPlayers <= 2 && g.maxPlayers >= 2)) return false;
       if (players === "GROUP" && g.maxPlayers < 3) return false;
@@ -49,21 +59,19 @@ export function CatalogBrowser({
       return [...list].sort((a, b) => b.priceCents - a.priceCents);
     }
     return list;
-  }, [games, search, category, players, difficulty, priceFilter, sort]);
+  }, [games, search, category, players, language, sort]);
 
   const hasActiveFilters =
     search !== "" ||
     category !== "ALL" ||
     players !== "ALL" ||
-    difficulty !== "ALL" ||
-    priceFilter !== "ALL";
+    language !== "ALL";
 
   function clearFilters() {
     setSearch("");
     setCategory("ALL");
     setPlayers("ALL");
-    setDifficulty("ALL");
-    setPriceFilter("ALL");
+    setLanguage("ALL");
     setSort("NEWEST");
   }
 
@@ -128,37 +136,27 @@ export function CatalogBrowser({
         </select>
 
         <select
-          value={difficulty}
-          onChange={(e) => setDifficulty(e.target.value)}
+          value={language}
+          onChange={(e) => setLanguage(e.target.value)}
           className="rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] px-3 py-2 text-sm text-[var(--ink)] focus:border-[var(--accent-terracotta)] focus:outline-none"
         >
-          <option value="ALL">{t.catalog.allDifficulties}</option>
-          <option value="EASY">{t.difficulty.EASY}</option>
-          <option value="MEDIUM">{t.difficulty.MEDIUM}</option>
-          <option value="HARD">{t.difficulty.HARD}</option>
+          <option value="ALL">{t.catalog.allLanguages}</option>
+          {orderedLanguages.map((lang) => (
+            <option key={lang.code} value={lang.code}>
+              {locale === "en" ? lang.labelEn : lang.labelEs}
+            </option>
+          ))}
         </select>
 
-        <div className="flex gap-2">
-          <select
-            value={priceFilter}
-            onChange={(e) => setPriceFilter(e.target.value)}
-            className="w-1/2 rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] px-2.5 py-2 text-sm text-[var(--ink)] focus:border-[var(--accent-terracotta)] focus:outline-none"
-          >
-            <option value="ALL">{t.catalog.priceAll}</option>
-            <option value="FREE">{t.catalog.priceFree}</option>
-            <option value="PAID">{t.catalog.pricePaid}</option>
-          </select>
-
-          <select
-            value={sort}
-            onChange={(e) => setSort(e.target.value)}
-            className="w-1/2 rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] px-2.5 py-2 text-sm text-[var(--ink)] focus:border-[var(--accent-terracotta)] focus:outline-none"
-          >
-            <option value="NEWEST">{t.catalog.sortNewest}</option>
-            <option value="PRICE_ASC">{t.catalog.sortPriceAsc}</option>
-            <option value="PRICE_DESC">{t.catalog.sortPriceDesc}</option>
-          </select>
-        </div>
+        <select
+          value={sort}
+          onChange={(e) => setSort(e.target.value)}
+          className="rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] px-3 py-2 text-sm text-[var(--ink)] focus:border-[var(--accent-terracotta)] focus:outline-none"
+        >
+          <option value="NEWEST">{t.catalog.sortNewest}</option>
+          <option value="PRICE_ASC">{t.catalog.sortPriceAsc}</option>
+          <option value="PRICE_DESC">{t.catalog.sortPriceDesc}</option>
+        </select>
       </div>
 
       {filtered.length === 0 ? (
