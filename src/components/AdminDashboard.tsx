@@ -107,26 +107,22 @@ interface R2PickerFile {
 }
 
 function R2FolderPicker({
-  folders,
-  activePrefix,
+  folderLabel,
   files,
   loading,
   search,
   placeholder,
   showThumbnails,
-  onSelectFolder,
   onRefresh,
   onSearchChange,
   onPick,
 }: {
-  folders: { label: string; prefix: string }[];
-  activePrefix: string;
+  folderLabel: string;
   files: R2PickerFile[];
   loading: boolean;
   search: string;
   placeholder: string;
   showThumbnails?: boolean;
-  onSelectFolder: (prefix: string) => void;
   onRefresh: () => void;
   onSearchChange: (value: string) => void;
   onPick: (file: R2PickerFile) => void;
@@ -138,23 +134,10 @@ function R2FolderPicker({
 
   return (
     <div className="mt-2 space-y-2 rounded-xl border border-[var(--border-warm)] bg-white p-3 shadow-xs">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap gap-1">
-          {folders.map((opt) => (
-            <button
-              key={opt.label}
-              type="button"
-              onClick={() => onSelectFolder(opt.prefix)}
-              className={`rounded-md px-2 py-1 text-[11px] font-semibold ${
-                activePrefix === opt.prefix
-                  ? "bg-[var(--ink)] text-white"
-                  : "bg-[var(--bg-paper)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
-              }`}
-            >
-              {opt.label}
-            </button>
-          ))}
-        </div>
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-mono text-[11px] font-semibold text-[var(--ink-muted)]">
+          R2: {folderLabel}
+        </span>
         <button
           type="button"
           onClick={onRefresh}
@@ -220,7 +203,7 @@ const emptyForm = (): Omit<AdminGameRecord, "id"> => ({
   slug: "",
   published: true,
   featured: false,
-  priceCents: 600,
+  priceCents: 500,
   category: "STRATEGY",
   minPlayers: 1,
   maxPlayers: 4,
@@ -228,7 +211,7 @@ const emptyForm = (): Omit<AdminGameRecord, "id"> => ({
   playTimeMax: 45,
   minAge: 8,
   craftDifficulty: "EASY",
-  pageCount: 12,
+  pageCount: 5,
   paperFormat: "A4 / US Letter",
   titleEs: "",
   titleEn: "",
@@ -284,7 +267,6 @@ export function AdminDashboard({
   const [r2PickerTarget, setR2PickerTarget] = useState<
     "cover" | "deliverable" | "gallery" | null
   >(null);
-  const [r2Prefix, setR2Prefix] = useState<string>("covers/");
   const [r2Files, setR2Files] = useState<R2PickerFile[]>([]);
   const [r2Loading, setR2Loading] = useState(false);
   const [r2Search, setR2Search] = useState("");
@@ -396,7 +378,6 @@ export function AdminDashboard({
   }
 
   async function loadR2Files(prefix: string) {
-    setR2Prefix(prefix);
     setR2Loading(true);
     setMessage(null);
     try {
@@ -424,14 +405,11 @@ export function AdminDashboard({
       setR2PickerTarget(null);
       return;
     }
-    const slug = slugify(form.slug || form.titleEn || form.titleEs || "");
     const defaultPrefix =
       target === "cover"
         ? "covers/"
         : target === "gallery"
-          ? slug
-            ? `game-content/${slug}/`
-            : "game-content/"
+          ? "game-content/"
           : "files/";
     setR2PickerTarget(target);
     setR2Search("");
@@ -1082,19 +1060,13 @@ export function AdminDashboard({
 
               {r2PickerTarget === "cover" && (
                 <R2FolderPicker
-                  folders={[
-                    { label: "/covers", prefix: "covers/" },
-                    { label: "/media", prefix: "media/" },
-                    { label: "Todo", prefix: "" },
-                  ]}
-                  activePrefix={r2Prefix}
+                  folderLabel="/covers"
                   files={r2Files}
                   loading={r2Loading}
                   search={r2Search}
-                  placeholder="Filtrar imágenes en R2..."
+                  placeholder="Filtrar imágenes en /covers..."
                   showThumbnails
-                  onSelectFolder={loadR2Files}
-                  onRefresh={() => loadR2Files(r2Prefix)}
+                  onRefresh={() => loadR2Files("covers/")}
                   onSearchChange={setR2Search}
                   onPick={(f) => {
                     const nextUrl = f.mediaUrl || resolveMediaUrl(f.key);
@@ -1148,18 +1120,12 @@ export function AdminDashboard({
 
               {r2PickerTarget === "deliverable" && (
                 <R2FolderPicker
-                  folders={[
-                    { label: "files/", prefix: "files/" },
-                    { label: "deliverables/", prefix: "deliverables/" },
-                    { label: "Todo", prefix: "" },
-                  ]}
-                  activePrefix={r2Prefix}
+                  folderLabel="/files"
                   files={r2Files}
                   loading={r2Loading}
                   search={r2Search}
-                  placeholder="Filtrar archivos en R2..."
-                  onSelectFolder={loadR2Files}
-                  onRefresh={() => loadR2Files(r2Prefix)}
+                  placeholder="Filtrar archivos en /files..."
+                  onRefresh={() => loadR2Files("files/")}
                   onSearchChange={setR2Search}
                   onPick={(f) => {
                     setForm((prev) => ({
@@ -1248,26 +1214,13 @@ export function AdminDashboard({
 
             {r2PickerTarget === "gallery" && (
               <R2FolderPicker
-                folders={[
-                  { label: "game-content/", prefix: "game-content/" },
-                  ...(slugify(form.slug || form.titleEn || form.titleEs)
-                    ? [
-                        {
-                          label: `game-content/${slugify(form.slug || form.titleEn || form.titleEs)}/`,
-                          prefix: `game-content/${slugify(form.slug || form.titleEn || form.titleEs)}/`,
-                        },
-                      ]
-                    : []),
-                  { label: "Todo", prefix: "" },
-                ]}
-                activePrefix={r2Prefix}
+                folderLabel="/game-content"
                 files={r2Files}
                 loading={r2Loading}
                 search={r2Search}
-                placeholder="Filtrar imágenes de game-content/..."
+                placeholder="Filtrar imágenes en /game-content..."
                 showThumbnails
-                onSelectFolder={loadR2Files}
-                onRefresh={() => loadR2Files(r2Prefix)}
+                onRefresh={() => loadR2Files("game-content/")}
                 onSearchChange={setR2Search}
                 onPick={(f) => {
                   const nextUrl = f.mediaUrl || resolveMediaUrl(f.key);
