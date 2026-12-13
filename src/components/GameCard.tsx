@@ -34,12 +34,14 @@ export function GameCard({
   game,
   locale,
   currency,
+  eurToUsdRate,
   t,
   owned,
 }: {
   game: PublicGame;
   locale: Locale;
   currency: Currency;
+  eurToUsdRate: number;
   t: Dictionary;
   owned: boolean;
 }) {
@@ -104,6 +106,7 @@ export function GameCard({
           <DualPriceBadge
             eurCents={game.priceCents}
             currency={currency}
+            eurToUsdRate={eurToUsdRate}
             locale={locale}
             size="sm"
           />

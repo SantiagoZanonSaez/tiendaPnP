@@ -69,6 +69,7 @@ export interface AvailableToAddGame {
 export function LibraryClient({
   locale,
   currency,
+  eurToUsdRate,
   t,
   entries,
   orders,
@@ -77,6 +78,7 @@ export function LibraryClient({
 }: {
   locale: Locale;
   currency: Currency;
+  eurToUsdRate: number;
   t: Dictionary;
   entries: LibraryGameItem[];
   orders: LibraryOrderItem[];
@@ -463,6 +465,7 @@ export function LibraryClient({
                             <DualPriceBadge
                               eurCents={g.priceCents}
                               currency={currency}
+                              eurToUsdRate={eurToUsdRate}
                               locale={locale}
                               size="sm"
                             />

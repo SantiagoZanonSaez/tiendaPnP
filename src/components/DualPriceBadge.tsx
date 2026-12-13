@@ -1,5 +1,6 @@
 import type { Locale } from "@/lib/i18n/dictionaries";
 import {
+  DEFAULT_EUR_TO_USD_RATE,
   eurCentsToUsdCents,
   formatMoney,
   type Currency,
@@ -9,11 +10,13 @@ export function DualPriceBadge({
   eurCents,
   currency,
   locale,
+  eurToUsdRate = DEFAULT_EUR_TO_USD_RATE,
   size = "sm",
 }: {
   eurCents: number;
   currency: Currency;
   locale: Locale;
+  eurToUsdRate?: number;
   size?: "sm" | "lg";
 }) {
   if (eurCents <= 0) {
@@ -28,7 +31,7 @@ export function DualPriceBadge({
     );
   }
 
-  const usdCents = eurCentsToUsdCents(eurCents);
+  const usdCents = eurCentsToUsdCents(eurCents, eurToUsdRate);
   const eurFormatted = formatMoney(eurCents, "EUR", locale);
   const usdFormatted = formatMoney(usdCents, "USD", locale);
 

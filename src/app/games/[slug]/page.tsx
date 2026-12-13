@@ -12,7 +12,7 @@ import {
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getDictionary } from "@/lib/i18n/server";
-import { getCurrency } from "@/lib/currency-server";
+import { getCurrency, getEurToUsdRate } from "@/lib/currency-server";
 import { resolveGameLanguages } from "@/lib/game-languages";
 import {
   getPublicMediaUrl,
@@ -33,9 +33,10 @@ export default async function GameDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [{ locale, t }, currency, session] = await Promise.all([
+  const [{ locale, t }, currency, eurToUsdRate, session] = await Promise.all([
     getDictionary(),
     getCurrency(),
+    getEurToUsdRate(),
     auth(),
   ]);
 
@@ -115,6 +116,7 @@ export default async function GameDetailPage({
               <DualPriceBadge
                 eurCents={game.priceCents}
                 currency={currency}
+                eurToUsdRate={eurToUsdRate}
                 locale={locale}
                 size="lg"
               />

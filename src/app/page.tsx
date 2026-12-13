@@ -1,7 +1,7 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getDictionary } from "@/lib/i18n/server";
-import { getCurrency } from "@/lib/currency-server";
+import { getCurrency, getEurToUsdRate } from "@/lib/currency-server";
 import {
   getPublicMediaUrl,
   isImageKey,
@@ -32,9 +32,10 @@ async function getHeroSlides(): Promise<HeroBannerSlide[]> {
 }
 
 export default async function HomePage() {
-  const [{ locale, t }, currency, session] = await Promise.all([
+  const [{ locale, t }, currency, eurToUsdRate, session] = await Promise.all([
     getDictionary(),
     getCurrency(),
+    getEurToUsdRate(),
     auth(),
   ]);
 
@@ -83,6 +84,7 @@ export default async function HomePage() {
         ownedGameIds={ownedGameIds}
         locale={locale}
         currency={currency}
+        eurToUsdRate={eurToUsdRate}
         t={t}
       />
     </div>

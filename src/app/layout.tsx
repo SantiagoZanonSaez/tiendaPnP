@@ -3,7 +3,7 @@ import { Fraunces, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { auth } from "@/auth";
 import { getDictionary } from "@/lib/i18n/server";
-import { getCurrency } from "@/lib/currency-server";
+import { getCurrency, getEurToUsdRate } from "@/lib/currency-server";
 import { CartProvider } from "@/components/CartProvider";
 import { Navbar } from "@/components/Navbar";
 import { CartDrawer } from "@/components/CartDrawer";
@@ -37,9 +37,10 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [{ locale, t }, currency, session] = await Promise.all([
+  const [{ locale, t }, currency, eurToUsdRate, session] = await Promise.all([
     getDictionary(),
     getCurrency(),
+    getEurToUsdRate(),
     auth(),
   ]);
 
@@ -74,7 +75,12 @@ export default async function RootLayout({
               <p>{t.brand.tagline}</p>
             </div>
           </footer>
-          <CartDrawer locale={locale} currency={currency} t={t} />
+          <CartDrawer
+            locale={locale}
+            currency={currency}
+            eurToUsdRate={eurToUsdRate}
+            t={t}
+          />
         </CartProvider>
       </body>
     </html>

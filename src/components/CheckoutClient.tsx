@@ -13,6 +13,7 @@ import { useCart } from "./CartProvider";
 export function CheckoutClient({
   locale,
   currency,
+  eurToUsdRate,
   t,
   user,
   stripeReady,
@@ -20,6 +21,7 @@ export function CheckoutClient({
 }: {
   locale: Locale;
   currency: Currency;
+  eurToUsdRate: number;
   t: Dictionary;
   user: { email?: string | null; name?: string | null } | null;
   stripeReady: boolean;
@@ -38,10 +40,11 @@ export function CheckoutClient({
   const itemsSubtotalCents = useMemo(
     () =>
       items.reduce(
-        (sum, item) => sum + convertFromEurCents(item.priceCents, currency),
+        (sum, item) =>
+          sum + convertFromEurCents(item.priceCents, currency, eurToUsdRate),
         0
       ),
-    [items, currency]
+    [items, currency, eurToUsdRate]
   );
   const { subtotalCents, taxRatePercent, taxCents, totalCents } = useMemo(
     () => calculateOrderTax(itemsSubtotalCents, country),
@@ -287,7 +290,11 @@ export function CheckoutClient({
             </h2>
             <ul className="mt-4 divide-y divide-[var(--border-warm)]">
               {items.map((item) => {
-                const displayPrice = convertFromEurCents(item.priceCents, currency);
+                const displayPrice = convertFromEurCents(
+                  item.priceCents,
+                  currency,
+                  eurToUsdRate
+                );
                 return (
                   <li key={item.id} className="flex items-center justify-between py-3 text-sm">
                     <span className="font-medium text-[var(--ink)]">

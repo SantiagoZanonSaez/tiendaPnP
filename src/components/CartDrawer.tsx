@@ -11,14 +11,16 @@ import { useCart } from "./CartProvider";
 export function CartDrawer({
   locale,
   currency,
+  eurToUsdRate,
   t,
 }: {
   locale: Locale;
   currency: Currency;
+  eurToUsdRate: number;
   t: Dictionary;
 }) {
   const { items, isOpen, closeCart, removeItem, totalCents } = useCart();
-  const displaySubtotal = convertFromEurCents(totalCents, currency);
+  const displaySubtotal = convertFromEurCents(totalCents, currency, eurToUsdRate);
 
   if (!isOpen) return null;
 
@@ -55,7 +57,11 @@ export function CartDrawer({
             <ul className="space-y-3">
               {items.map((item) => {
                 const title = locale === "en" ? item.titleEn : item.titleEs;
-                const displayPrice = convertFromEurCents(item.priceCents, currency);
+                const displayPrice = convertFromEurCents(
+                  item.priceCents,
+                  currency,
+                  eurToUsdRate
+                );
                 return (
                   <li
                     key={item.id}

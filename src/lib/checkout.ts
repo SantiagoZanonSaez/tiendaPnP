@@ -11,7 +11,7 @@ import {
   normalizeCurrency,
   type Currency,
 } from "@/lib/currency";
-import { getCurrency } from "@/lib/currency-server";
+import { getCurrency, getEurToUsdRate } from "@/lib/currency-server";
 import { calculateOrderTax, isValidCountryCode } from "@/lib/taxes";
 
 const checkoutSchema = z.object({
@@ -102,10 +102,11 @@ export async function prepareCheckoutOrder(
     };
   }
 
-  const [session, locale, cookieCurrency] = await Promise.all([
+  const [session, locale, cookieCurrency, eurToUsdRate] = await Promise.all([
     auth(),
     getLocale(),
     getCurrency(),
+    getEurToUsdRate(),
   ]);
   const currency: Currency = parsed.data.currency
     ? normalizeCurrency(parsed.data.currency)
@@ -148,7 +149,7 @@ export async function prepareCheckoutOrder(
 
   const pricedGames = games.map((g) => ({
     ...g,
-    priceCents: convertFromEurCents(g.priceCents, currency),
+    priceCents: convertFromEurCents(g.priceCents, currency, eurToUsdRate),
   }));
   const rawSubtotalCents = pricedGames.reduce((sum, g) => sum + g.priceCents, 0);
   const buyerCountry = parsed.data.buyerCountry.trim().toUpperCase();

@@ -14,12 +14,14 @@ export function CatalogBrowser({
   ownedGameIds,
   locale,
   currency,
+  eurToUsdRate,
   t,
 }: {
   games: PublicGame[];
   ownedGameIds: string[];
   locale: Locale;
   currency: Currency;
+  eurToUsdRate: number;
   t: Dictionary;
 }) {
   const [search, setSearch] = useState("");
@@ -80,18 +82,16 @@ export function CatalogBrowser({
 
   return (
     <section id="catalog" className="mx-auto max-w-6xl px-4 py-10">
-      <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
-        <div>
-          <h1 className="font-display text-2xl font-bold text-[var(--ink)] sm:text-3xl">
-            {t.catalog.title}
-          </h1>
-        </div>
+      <div className="relative mb-6 flex flex-col items-center justify-center gap-3 text-center">
+        <h1 className="font-display text-2xl font-bold text-[var(--ink)] sm:text-3xl">
+          {t.catalog.title}
+        </h1>
 
         {hasActiveFilters && (
           <button
             type="button"
             onClick={clearFilters}
-            className="inline-flex items-center gap-1.5 self-start rounded-xl border border-[var(--border-warm)] bg-[var(--bg-card)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--bg-linen)]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-warm)] bg-[var(--bg-card)] px-3 py-1.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--bg-linen)] sm:absolute sm:right-0 sm:top-1/2 sm:-translate-y-1/2"
           >
             <RotateCcw className="h-3.5 w-3.5" />
             {t.catalog.clearFilters}
@@ -176,6 +176,7 @@ export function CatalogBrowser({
               game={game}
               locale={locale}
               currency={currency}
+              eurToUsdRate={eurToUsdRate}
               t={t}
               owned={ownedSet.has(game.id)}
             />

@@ -6,20 +6,29 @@ export const DEFAULT_CURRENCY: Currency = "EUR";
 export const CURRENCY_COOKIE = "pnp_currency";
 
 const parsedRate = Number(process.env.NEXT_PUBLIC_EUR_TO_USD_RATE);
-export const EUR_TO_USD_RATE =
+export const DEFAULT_EUR_TO_USD_RATE =
   Number.isFinite(parsedRate) && parsedRate > 0 ? parsedRate : 1.1;
 
 export function normalizeCurrency(value?: string | null): Currency {
   return value?.toUpperCase() === "USD" ? "USD" : "EUR";
 }
 
-export function eurCentsToUsdCents(eurCents: number): number {
+export function eurCentsToUsdCents(
+  eurCents: number,
+  rate: number = DEFAULT_EUR_TO_USD_RATE
+): number {
   if (eurCents <= 0) return 0;
-  return Math.round(eurCents * EUR_TO_USD_RATE);
+  const safeRate =
+    Number.isFinite(rate) && rate > 0 ? rate : DEFAULT_EUR_TO_USD_RATE;
+  return Math.round(eurCents * safeRate);
 }
 
-export function convertFromEurCents(eurCents: number, currency: Currency): number {
-  return currency === "USD" ? eurCentsToUsdCents(eurCents) : eurCents;
+export function convertFromEurCents(
+  eurCents: number,
+  currency: Currency,
+  rate: number = DEFAULT_EUR_TO_USD_RATE
+): number {
+  return currency === "USD" ? eurCentsToUsdCents(eurCents, rate) : eurCents;
 }
 
 export function formatMoney(
