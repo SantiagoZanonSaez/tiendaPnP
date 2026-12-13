@@ -7,6 +7,7 @@ import { resolveMediaUrl } from "@/lib/media";
 import { normalizeYouTubeUrl } from "@/lib/youtube";
 import { GAME_LANGUAGE_CODES } from "@/lib/game-languages";
 import { GAME_CATEGORIES, normalizeGameCategories } from "@/lib/game-categories";
+import { formatAdminDbError } from "@/lib/prisma-error";
 
 const categoryEnum = z.enum(GAME_CATEGORIES);
 
@@ -56,68 +57,76 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "ADMIN") {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
-  }
+  try {
+    const session = await auth();
+    if (!session?.user || session.user.role !== "ADMIN") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+    }
 
-  const body = await request.json();
-  const parsed = gameSchema.safeParse(body);
-  if (!parsed.success) {
-    const flattened = parsed.error.flatten();
-    const fields = Object.entries(flattened.fieldErrors)
-      .map(([field, msgs]) => `${field}: ${(msgs ?? []).join(", ")}`)
-      .join(" | ");
-    return NextResponse.json(
-      {
-        error: fields ? `Datos inválidos (${fields})` : "Datos inválidos.",
-        issues: flattened,
+    const body = await request.json();
+    const parsed = gameSchema.safeParse(body);
+    if (!parsed.success) {
+      const flattened = parsed.error.flatten();
+      const fields = Object.entries(flattened.fieldErrors)
+        .map(([field, msgs]) => `${field}: ${(msgs ?? []).join(", ")}`)
+        .join(" | ");
+      return NextResponse.json(
+        {
+          error: fields ? `Datos inválidos (${fields})` : "Datos inválidos.",
+          issues: flattened,
+        },
+        { status: 400 }
+      );
+    }
+
+    const rawSlug = parsed.data.slug?.trim();
+    const slug =
+      slugify(rawSlug || parsed.data.titleEn || parsed.data.titleEs) ||
+      `game-${Date.now()}`;
+    const existing = await prisma.game.findUnique({ where: { slug } });
+    if (existing) {
+      return NextResponse.json(
+        { error: `Ya existe un juego con slug "${slug}".` },
+        { status: 409 }
+      );
+    }
+
+    const normalizedYoutubeUrls = Array.from(
+      new Set(
+        parsed.data.youtubeUrls
+          .map((url) => normalizeYouTubeUrl(url))
+          .filter((url): url is string => Boolean(url))
+      )
+    ).slice(0, 10);
+
+    const normalizedCategories = normalizeGameCategories(
+      parsed.data.categories,
+      parsed.data.category ?? "STRATEGY"
+    );
+
+    const game = await prisma.game.create({
+      data: {
+        ...parsed.data,
+        category: normalizedCategories[0],
+        categories: normalizedCategories,
+        slug,
+        coverImageUrl: resolveMediaUrl(parsed.data.coverImageUrl),
+        galleryUrls: parsed.data.galleryUrls.map(resolveMediaUrl),
+        youtubeUrls: normalizedYoutubeUrls,
+        languages: Array.from(new Set(parsed.data.languages)),
+        fileKey: parsed.data.fileKey || null,
+        fileName: parsed.data.fileName || null,
+        fileSizeBytes: parsed.data.fileSizeBytes ?? null,
+        fileUpdatedAt: parsed.data.fileKey ? new Date() : null,
       },
-      { status: 400 }
-    );
-  }
+    });
 
-  const rawSlug = parsed.data.slug?.trim();
-  const slug =
-    slugify(rawSlug || parsed.data.titleEn || parsed.data.titleEs) ||
-    `game-${Date.now()}`;
-  const existing = await prisma.game.findUnique({ where: { slug } });
-  if (existing) {
+    return NextResponse.json({ game }, { status: 201 });
+  } catch (err) {
+    console.error("Error creating game:", err);
     return NextResponse.json(
-      { error: `Ya existe un juego con slug "${slug}".` },
-      { status: 409 }
+      { error: formatAdminDbError(err, "No se pudo crear el juego") },
+      { status: 500 }
     );
   }
-
-  const normalizedYoutubeUrls = Array.from(
-    new Set(
-      parsed.data.youtubeUrls
-        .map((url) => normalizeYouTubeUrl(url))
-        .filter((url): url is string => Boolean(url))
-    )
-  ).slice(0, 10);
-
-  const normalizedCategories = normalizeGameCategories(
-    parsed.data.categories,
-    parsed.data.category ?? "STRATEGY"
-  );
-
-  const game = await prisma.game.create({
-    data: {
-      ...parsed.data,
-      category: normalizedCategories[0],
-      categories: normalizedCategories,
-      slug,
-      coverImageUrl: resolveMediaUrl(parsed.data.coverImageUrl),
-      galleryUrls: parsed.data.galleryUrls.map(resolveMediaUrl),
-      youtubeUrls: normalizedYoutubeUrls,
-      languages: Array.from(new Set(parsed.data.languages)),
-      fileKey: parsed.data.fileKey || null,
-      fileName: parsed.data.fileName || null,
-      fileSizeBytes: parsed.data.fileSizeBytes ?? null,
-      fileUpdatedAt: parsed.data.fileKey ? new Date() : null,
-    },
-  });
-
-  return NextResponse.json({ game }, { status: 201 });
 }

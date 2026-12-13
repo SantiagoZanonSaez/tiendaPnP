@@ -235,6 +235,18 @@ const emptyForm = (): Omit<AdminGameRecord, "id"> => ({
   fileVersion: "1.0",
 });
 
+async function parseApiJson<T extends { error?: string }>(res: Response): Promise<T> {
+  const raw = await res.text();
+  if (!raw) {
+    return {} as T;
+  }
+  try {
+    return JSON.parse(raw) as T;
+  } catch {
+    return { error: `Error del servidor (${res.status})` } as T;
+  }
+}
+
 export function AdminDashboard({
   locale,
   t,
@@ -530,9 +542,9 @@ export function AdminDashboard({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(payload),
       });
-      const data = (await res.json()) as { error?: string };
+      const data = await parseApiJson<{ error?: string }>(res);
       if (!res.ok) {
-        throw new Error(data.error || "Save failed");
+        throw new Error(data.error || `Error al guardar (${res.status})`);
       }
       setShowForm(false);
       setEditingId(null);
@@ -555,9 +567,9 @@ export function AdminDashboard({
 
   async function deleteGame(g: AdminGameRecord) {
     const res = await fetch(`/api/admin/games/${g.id}`, { method: "DELETE" });
-    const data = (await res.json()) as { error?: string };
-    if (!res.ok && data.error) {
-      setMessage(data.error);
+    const data = await parseApiJson<{ error?: string }>(res);
+    if (!res.ok) {
+      setMessage(data.error || `Error al eliminar (${res.status})`);
       return;
     }
     router.refresh();

@@ -7,6 +7,7 @@ import { resolveMediaUrl } from "@/lib/media";
 import { normalizeYouTubeUrl } from "@/lib/youtube";
 import { GAME_LANGUAGE_CODES } from "@/lib/game-languages";
 import { GAME_CATEGORIES, normalizeGameCategories } from "@/lib/game-categories";
+import { formatAdminDbError } from "@/lib/prisma-error";
 
 const categoryEnum = z.enum(GAME_CATEGORIES);
 
@@ -46,114 +47,130 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "ADMIN") {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
-  }
-
-  const { id } = await context.params;
-  const body = await request.json();
-  const parsed = updateSchema.safeParse(body);
-  if (!parsed.success) {
-    return NextResponse.json({ error: "Invalid update payload" }, { status: 400 });
-  }
-
-  const existing = await prisma.game.findUnique({ where: { id } });
-  if (!existing) {
-    return NextResponse.json({ error: "Game not found" }, { status: 404 });
-  }
-
-  const fileChanged =
-    parsed.data.fileKey !== undefined && parsed.data.fileKey !== existing.fileKey;
-
-  const categoryUpdate =
-    parsed.data.categories !== undefined
-      ? (() => {
-          const normalized = normalizeGameCategories(
-            parsed.data.categories,
-            parsed.data.category ?? existing.category
-          );
-          return {
-            categories: normalized,
-            category: normalized[0],
-          };
-        })()
-      : parsed.data.category !== undefined
-        ? {
-            category: parsed.data.category,
-            categories: [parsed.data.category],
-          }
-        : {};
-
-  const updated = await prisma.game.update({
-    where: { id },
-    data: {
-      ...parsed.data,
-      ...categoryUpdate,
-      ...(parsed.data.coverImageUrl
-        ? { coverImageUrl: resolveMediaUrl(parsed.data.coverImageUrl) }
-        : {}),
-      ...(parsed.data.galleryUrls
-        ? { galleryUrls: parsed.data.galleryUrls.map(resolveMediaUrl) }
-        : {}),
-      ...(parsed.data.youtubeUrls
-        ? {
-            youtubeUrls: Array.from(
-              new Set(
-                parsed.data.youtubeUrls
-                  .map((url) => normalizeYouTubeUrl(url))
-                  .filter((url): url is string => Boolean(url))
-              )
-            ).slice(0, 10),
-          }
-        : {}),
-      ...(parsed.data.languages
-        ? { languages: Array.from(new Set(parsed.data.languages)) }
-        : {}),
-      ...(fileChanged ? { fileUpdatedAt: new Date() } : {}),
-    },
-  });
-
-  if (fileChanged && existing.fileKey && !existing.fileKey.startsWith("sample://")) {
-    try {
-      await deleteR2Object(existing.fileKey);
-    } catch (err) {
-      console.warn("Could not delete replaced R2 file:", err);
+  try {
+    const session = await auth();
+    if (!session?.user || session.user.role !== "ADMIN") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
     }
-  }
 
-  return NextResponse.json({ game: updated });
+    const { id } = await context.params;
+    const body = await request.json();
+    const parsed = updateSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Invalid update payload" }, { status: 400 });
+    }
+
+    const existing = await prisma.game.findUnique({ where: { id } });
+    if (!existing) {
+      return NextResponse.json({ error: "Game not found" }, { status: 404 });
+    }
+
+    const fileChanged =
+      parsed.data.fileKey !== undefined && parsed.data.fileKey !== existing.fileKey;
+
+    const categoryUpdate =
+      parsed.data.categories !== undefined
+        ? (() => {
+            const normalized = normalizeGameCategories(
+              parsed.data.categories,
+              parsed.data.category ?? existing.category
+            );
+            return {
+              categories: normalized,
+              category: normalized[0],
+            };
+          })()
+        : parsed.data.category !== undefined
+          ? {
+              category: parsed.data.category,
+              categories: [parsed.data.category],
+            }
+          : {};
+
+    const updated = await prisma.game.update({
+      where: { id },
+      data: {
+        ...parsed.data,
+        ...categoryUpdate,
+        ...(parsed.data.coverImageUrl
+          ? { coverImageUrl: resolveMediaUrl(parsed.data.coverImageUrl) }
+          : {}),
+        ...(parsed.data.galleryUrls
+          ? { galleryUrls: parsed.data.galleryUrls.map(resolveMediaUrl) }
+          : {}),
+        ...(parsed.data.youtubeUrls
+          ? {
+              youtubeUrls: Array.from(
+                new Set(
+                  parsed.data.youtubeUrls
+                    .map((url) => normalizeYouTubeUrl(url))
+                    .filter((url): url is string => Boolean(url))
+                )
+              ).slice(0, 10),
+            }
+          : {}),
+        ...(parsed.data.languages
+          ? { languages: Array.from(new Set(parsed.data.languages)) }
+          : {}),
+        ...(fileChanged ? { fileUpdatedAt: new Date() } : {}),
+      },
+    });
+
+    if (fileChanged && existing.fileKey && !existing.fileKey.startsWith("sample://")) {
+      try {
+        await deleteR2Object(existing.fileKey);
+      } catch (err) {
+        console.warn("Could not delete replaced R2 file:", err);
+      }
+    }
+
+    return NextResponse.json({ game: updated });
+  } catch (err) {
+    console.error("Error updating game:", err);
+    return NextResponse.json(
+      { error: formatAdminDbError(err, "No se pudo actualizar el juego") },
+      { status: 500 }
+    );
+  }
 }
 
 export async function DELETE(
   _request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const session = await auth();
-  if (!session?.user || session.user.role !== "ADMIN") {
-    return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
-  }
+  try {
+    const session = await auth();
+    if (!session?.user || session.user.role !== "ADMIN") {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+    }
 
-  const { id } = await context.params;
-  const orderCount = await prisma.orderItem.count({ where: { gameId: id } });
-  if (orderCount > 0) {
+    const { id } = await context.params;
+    const orderCount = await prisma.orderItem.count({ where: { gameId: id } });
+    if (orderCount > 0) {
+      return NextResponse.json(
+        {
+          error:
+            "Este juego tiene pedidos asociados. Oculta el juego (despublicar) en lugar de eliminarlo.",
+        },
+        { status: 409 }
+      );
+    }
+
+    const deleted = await prisma.game.delete({ where: { id } });
+    if (deleted.fileKey && !deleted.fileKey.startsWith("sample://")) {
+      try {
+        await deleteR2Object(deleted.fileKey);
+      } catch {
+        // Ignore cleanup failures
+      }
+    }
+
+    return NextResponse.json({ deleted: true });
+  } catch (err) {
+    console.error("Error deleting game:", err);
     return NextResponse.json(
-      {
-        error:
-          "Este juego tiene pedidos asociados. Oculta el juego (despublicar) en lugar de eliminarlo.",
-      },
-      { status: 409 }
+      { error: formatAdminDbError(err, "No se pudo eliminar el juego") },
+      { status: 500 }
     );
   }
-
-  const deleted = await prisma.game.delete({ where: { id } });
-  if (deleted.fileKey && !deleted.fileKey.startsWith("sample://")) {
-    try {
-      await deleteR2Object(deleted.fileKey);
-    } catch {
-      // Ignore cleanup failures
-    }
-  }
-
-  return NextResponse.json({ deleted: true });
 }
