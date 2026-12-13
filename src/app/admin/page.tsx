@@ -64,6 +64,7 @@ export default async function AdminPage() {
         buyerEmail: o.buyerEmail,
         status: o.status,
         provider: o.provider,
+        currency: o.currency,
         totalCents: o.totalCents,
         createdAt: o.createdAt.toISOString(),
         items: o.items,

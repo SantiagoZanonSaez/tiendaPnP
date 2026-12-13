@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { RotateCcw, Search } from "lucide-react";
 import type { Dictionary, Locale } from "@/lib/i18n/dictionaries";
+import type { Currency } from "@/lib/currency";
 import { GAME_LANGUAGES } from "@/lib/game-languages";
 import { GameCard, type PublicGame } from "./GameCard";
 
@@ -12,11 +13,13 @@ export function CatalogBrowser({
   games,
   ownedGameIds,
   locale,
+  currency,
   t,
 }: {
   games: PublicGame[];
   ownedGameIds: string[];
   locale: Locale;
+  currency: Currency;
   t: Dictionary;
 }) {
   const [search, setSearch] = useState("");
@@ -172,6 +175,7 @@ export function CatalogBrowser({
               key={game.id}
               game={game}
               locale={locale}
+              currency={currency}
               t={t}
               owned={ownedSet.has(game.id)}
             />

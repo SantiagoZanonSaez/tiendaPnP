@@ -3,10 +3,11 @@
 import Link from "next/link";
 import { Check, Clock, Download, Scissors, ShoppingBag, Users } from "lucide-react";
 import type { Dictionary, Locale } from "@/lib/i18n/dictionaries";
-import { formatUsd } from "@/lib/format";
+import type { Currency } from "@/lib/currency";
 import { resolveMediaUrl } from "@/lib/media";
 import { resolveGameLanguages } from "@/lib/game-languages";
 import { useCart } from "./CartProvider";
+import { DualPriceBadge } from "./DualPriceBadge";
 
 export interface PublicGame {
   id: string;
@@ -32,11 +33,13 @@ export interface PublicGame {
 export function GameCard({
   game,
   locale,
+  currency,
   t,
   owned,
 }: {
   game: PublicGame;
   locale: Locale;
+  currency: Currency;
   t: Dictionary;
   owned: boolean;
 }) {
@@ -98,15 +101,12 @@ export function GameCard({
           >
             {title}
           </Link>
-          <span
-            className={`shrink-0 rounded-lg px-2 py-0.5 font-mono text-sm font-bold ${
-              game.priceCents === 0
-                ? "bg-[var(--accent-forest)]/12 text-[var(--accent-forest)]"
-                : "bg-[var(--bg-linen)] text-[var(--ink)]"
-            }`}
-          >
-            {formatUsd(game.priceCents, locale)}
-          </span>
+          <DualPriceBadge
+            eurCents={game.priceCents}
+            currency={currency}
+            locale={locale}
+            size="sm"
+          />
         </div>
 
         <p className="mt-1.5 line-clamp-2 text-sm text-[var(--ink-muted)]">

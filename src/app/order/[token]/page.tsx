@@ -4,7 +4,8 @@ import { BookOpen, CheckCircle2, Clock, Download, UserPlus } from "lucide-react"
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getDictionary } from "@/lib/i18n/server";
-import { formatUsd } from "@/lib/format";
+import { formatCurrencyAmount } from "@/lib/format";
+import { normalizeCurrency } from "@/lib/currency";
 import { resolveMediaUrl } from "@/lib/media";
 import { fulfillOrder } from "@/lib/orders";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
@@ -95,6 +96,7 @@ export default async function OrderSuccessPage({
   }
 
   const isPaid = order.status === "PAID";
+  const orderCurrency = normalizeCurrency(order.currency);
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-12">
@@ -113,9 +115,9 @@ export default async function OrderSuccessPage({
             </h1>
             <p className="mt-1 font-mono text-xs text-[var(--ink-muted)]">
               {t.order.orderNumber}: {order.orderNumber} · {t.order.sentTo}:{" "}
-              {order.buyerEmail} · {formatUsd(order.totalCents, locale)}
+              {order.buyerEmail} · {formatCurrencyAmount(order.totalCents, orderCurrency, locale)}
               {order.taxCents > 0 &&
-                ` (${t.checkout.subtotal}: ${formatUsd(order.subtotalCents, locale)} + ${t.checkout.tax} ${order.taxRatePercent}%: ${formatUsd(order.taxCents, locale)})`}
+                ` (${t.checkout.subtotal}: ${formatCurrencyAmount(order.subtotalCents, orderCurrency, locale)} + ${t.checkout.tax} ${order.taxRatePercent}%: ${formatCurrencyAmount(order.taxCents, orderCurrency, locale)})`}
             </p>
           </div>
         </div>

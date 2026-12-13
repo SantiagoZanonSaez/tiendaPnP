@@ -21,7 +21,12 @@ import {
   X,
 } from "lucide-react";
 import type { Dictionary, Locale } from "@/lib/i18n/dictionaries";
-import { formatBytes, formatUsd, slugify } from "@/lib/format";
+import {
+  formatBytes,
+  formatCurrencyAmount,
+  slugify,
+} from "@/lib/format";
+import { normalizeCurrency } from "@/lib/currency";
 import { resolveMediaUrl } from "@/lib/media";
 import {
   extractYouTubeId,
@@ -69,6 +74,7 @@ export interface AdminOrderRecord {
   buyerEmail: string;
   status: string;
   provider: string;
+  currency: string;
   totalCents: number;
   createdAt: string;
   items: { id: string; gameTitleSnapshot: string }[];
@@ -862,7 +868,7 @@ export function AdminDashboard({
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-[var(--ink-muted)]">
-                Precio (USD $)
+                Precio base (EUR €)
               </label>
               <input
                 type="number"
@@ -1419,7 +1425,7 @@ export function AdminDashboard({
                     </div>
                   </td>
                   <td className="px-4 py-3 font-mono text-xs font-semibold">
-                    {formatUsd(g.priceCents, locale)}
+                    {formatCurrencyAmount(g.priceCents, "EUR", locale)}
                   </td>
                   <td className="px-4 py-3 font-mono text-xs text-[var(--ink-muted)]">
                     {g.fileName || "—"}
@@ -1500,7 +1506,11 @@ export function AdminDashboard({
                     {o.items.map((i) => i.gameTitleSnapshot).join(", ")}
                   </td>
                   <td className="px-4 py-3 font-mono text-xs font-semibold">
-                    {formatUsd(o.totalCents, locale)}
+                    {formatCurrencyAmount(
+                      o.totalCents,
+                      normalizeCurrency(o.currency),
+                      locale
+                    )}
                   </td>
                   <td className="px-4 py-3 text-right">
                     <button

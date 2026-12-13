@@ -2,13 +2,18 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getDictionary } from "@/lib/i18n/server";
+import { getCurrency } from "@/lib/currency-server";
 import { claimGuestOrdersForUser } from "@/lib/orders";
 import { LibraryClient } from "@/components/LibraryClient";
 
 export const dynamic = "force-dynamic";
 
 export default async function LibraryPage() {
-  const [{ locale, t }, session] = await Promise.all([getDictionary(), auth()]);
+  const [{ locale, t }, currency, session] = await Promise.all([
+    getDictionary(),
+    getCurrency(),
+    auth(),
+  ]);
 
   if (!session?.user?.id) {
     redirect("/login?callbackUrl=/library");
@@ -80,6 +85,7 @@ export default async function LibraryPage() {
   return (
     <LibraryClient
       locale={locale}
+      currency={currency}
       t={t}
       newlyClaimedCount={newlyClaimedCount}
       entries={entries.map((e) => ({
@@ -93,6 +99,7 @@ export default async function LibraryPage() {
         orderNumber: o.orderNumber,
         status: o.status,
         provider: o.provider,
+        currency: o.currency,
         totalCents: o.totalCents,
         guestAccessToken: o.guestAccessToken,
         createdAt: o.createdAt.toISOString(),

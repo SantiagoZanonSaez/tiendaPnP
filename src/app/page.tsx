@@ -1,6 +1,7 @@
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getDictionary } from "@/lib/i18n/server";
+import { getCurrency } from "@/lib/currency-server";
 import {
   getPublicMediaUrl,
   isImageKey,
@@ -31,7 +32,11 @@ async function getHeroSlides(): Promise<HeroBannerSlide[]> {
 }
 
 export default async function HomePage() {
-  const [{ locale, t }, session] = await Promise.all([getDictionary(), auth()]);
+  const [{ locale, t }, currency, session] = await Promise.all([
+    getDictionary(),
+    getCurrency(),
+    auth(),
+  ]);
 
   const [games, libraryEntries, bannerSlides] = await Promise.all([
     prisma.game.findMany({
@@ -77,6 +82,7 @@ export default async function HomePage() {
         games={games as PublicGame[]}
         ownedGameIds={ownedGameIds}
         locale={locale}
+        currency={currency}
         t={t}
       />
     </div>

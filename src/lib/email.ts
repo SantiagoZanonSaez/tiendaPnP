@@ -1,5 +1,6 @@
 import { Resend } from "resend";
-import { formatUsd } from "./format";
+import { formatCurrencyAmount } from "./format";
+import { normalizeCurrency, type Currency } from "./currency";
 import type { Locale } from "./i18n/dictionaries";
 
 const resendApiKey = process.env.RESEND_API_KEY;
@@ -14,6 +15,7 @@ export interface OrderEmailParams {
   to: string;
   buyerName?: string | null;
   orderNumber: string;
+  currency?: string;
   totalCents: number;
   guestAccessToken: string;
   locale: Locale;
@@ -28,6 +30,7 @@ export async function sendOrderConfirmationEmail(params: OrderEmailParams): Prom
   const registerUrl = `${appUrl}/register?email=${encodeURIComponent(params.to)}&claim=${encodeURIComponent(params.guestAccessToken)}`;
 
   const isEs = params.locale === "es";
+  const currency: Currency = normalizeCurrency(params.currency);
   const subject = isEs
     ? `Tus juegos Print & Play están listos (${params.orderNumber})`
     : `Your Print & Play games are ready (${params.orderNumber})`;
@@ -37,7 +40,7 @@ export async function sendOrderConfirmationEmail(params: OrderEmailParams): Prom
       (item) =>
         `<tr>
           <td style="padding:8px 0;border-bottom:1px solid #e6dfd3;color:#2c241d;">${escapeHtml(item.title)}</td>
-          <td style="padding:8px 0;border-bottom:1px solid #e6dfd3;text-align:right;color:#2c241d;font-weight:600;">${formatUsd(item.priceCents, params.locale)}</td>
+          <td style="padding:8px 0;border-bottom:1px solid #e6dfd3;text-align:right;color:#2c241d;font-weight:600;">${formatCurrencyAmount(item.priceCents, currency, params.locale)}</td>
         </tr>`
     )
     .join("");
@@ -63,7 +66,7 @@ export async function sendOrderConfirmationEmail(params: OrderEmailParams): Prom
         ${itemsRows}
         <tr>
           <td style="padding:12px 0 0;font-weight:700;color:#231b15;">${isEs ? "Total" : "Total"}</td>
-          <td style="padding:12px 0 0;text-align:right;font-weight:700;color:#231b15;">${formatUsd(params.totalCents, params.locale)}</td>
+          <td style="padding:12px 0 0;text-align:right;font-weight:700;color:#231b15;">${formatCurrencyAmount(params.totalCents, currency, params.locale)}</td>
         </tr>
       </table>
 

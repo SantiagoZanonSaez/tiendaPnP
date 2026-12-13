@@ -6,6 +6,12 @@ import { generateOrderNumber } from "@/lib/format";
 import { fulfillOrder, generateGuestAccessToken } from "@/lib/orders";
 import { getLocale } from "@/lib/i18n/server";
 import type { Locale } from "@/lib/i18n/dictionaries";
+import {
+  convertFromEurCents,
+  normalizeCurrency,
+  type Currency,
+} from "@/lib/currency";
+import { getCurrency } from "@/lib/currency-server";
 import { calculateOrderTax, isValidCountryCode } from "@/lib/taxes";
 
 const checkoutSchema = z.object({
@@ -21,6 +27,7 @@ const checkoutSchema = z.object({
     .refine((code) => isValidCountryCode(code), {
       message: "Selecciona un país válido.",
     }),
+  currency: z.enum(["EUR", "USD"]).optional(),
 });
 
 export function getAppUrl(request: Request): string {
@@ -55,6 +62,7 @@ export interface PreparedCheckout {
   orderNumber: string;
   guestAccessToken: string;
   buyerEmail: string;
+  currency: Currency;
   subtotalCents: number;
   taxCents: number;
   taxRatePercent: number;
@@ -94,7 +102,14 @@ export async function prepareCheckoutOrder(
     };
   }
 
-  const [session, locale] = await Promise.all([auth(), getLocale()]);
+  const [session, locale, cookieCurrency] = await Promise.all([
+    auth(),
+    getLocale(),
+    getCurrency(),
+  ]);
+  const currency: Currency = parsed.data.currency
+    ? normalizeCurrency(parsed.data.currency)
+    : cookieCurrency;
   const uniqueGameIds = Array.from(new Set(parsed.data.gameIds));
   const games = await prisma.game.findMany({
     where: {
@@ -131,7 +146,11 @@ export async function prepareCheckoutOrder(
     validUserId = existingUser?.id ?? null;
   }
 
-  const rawSubtotalCents = games.reduce((sum, g) => sum + g.priceCents, 0);
+  const pricedGames = games.map((g) => ({
+    ...g,
+    priceCents: convertFromEurCents(g.priceCents, currency),
+  }));
+  const rawSubtotalCents = pricedGames.reduce((sum, g) => sum + g.priceCents, 0);
   const buyerCountry = parsed.data.buyerCountry.trim().toUpperCase();
   const buyerAddress = parsed.data.buyerAddress?.trim() || null;
   const buyerName = parsed.data.buyerName.trim();
@@ -153,6 +172,7 @@ export async function prepareCheckoutOrder(
         buyerCountry,
         status: "PENDING",
         provider: "FREE",
+        currency,
         subtotalCents: 0,
         taxCents: 0,
         taxRatePercent: 0,
@@ -160,7 +180,7 @@ export async function prepareCheckoutOrder(
         locale,
         guestAccessToken,
         items: {
-          create: games.map((g) => ({
+          create: pricedGames.map((g) => ({
             gameId: g.id,
             priceCents: 0,
             gameTitleSnapshot: locale === "en" ? g.titleEn : g.titleEs,
@@ -182,6 +202,7 @@ export async function prepareCheckoutOrder(
       buyerCountry,
       status: "PENDING",
       provider,
+      currency,
       subtotalCents,
       taxCents,
       taxRatePercent,
@@ -189,7 +210,7 @@ export async function prepareCheckoutOrder(
       locale,
       guestAccessToken,
       items: {
-        create: games.map((g) => ({
+        create: pricedGames.map((g) => ({
           gameId: g.id,
           priceCents: g.priceCents,
           gameTitleSnapshot: locale === "en" ? g.titleEn : g.titleEs,
@@ -205,13 +226,14 @@ export async function prepareCheckoutOrder(
       orderNumber: order.orderNumber,
       guestAccessToken: order.guestAccessToken,
       buyerEmail,
+      currency,
       subtotalCents,
       taxCents,
       taxRatePercent,
       totalCents,
       locale,
       appUrl,
-      games,
+      games: pricedGames,
     },
   };
 }

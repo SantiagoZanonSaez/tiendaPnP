@@ -167,7 +167,7 @@ model Order {
   provider          PaymentProvider
   providerSessionId String?         @unique
   providerPaymentId String?
-  currency          String          @default("USD")
+  currency          String          @default("EUR")
   subtotalCents     Int             @default(0)
   taxCents          Int             @default(0)
   taxRatePercent    Int             @default(0)

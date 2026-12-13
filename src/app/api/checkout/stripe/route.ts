@@ -26,12 +26,13 @@ export async function POST(request: Request) {
     const { data } = prepared;
     createdOrderId = data.orderId;
 
+    const stripeCurrency = data.currency.toLowerCase();
     const lineItems = data.games.map((g) => {
       const name = data.locale === "en" ? g.titleEn : g.titleEs;
       const desc = (data.locale === "en" ? g.taglineEn : g.taglineEs).trim();
       return {
         price_data: {
-          currency: "usd",
+          currency: stripeCurrency,
           unit_amount: g.priceCents,
           product_data: {
             name,
@@ -45,7 +46,7 @@ export async function POST(request: Request) {
     if (data.taxCents > 0) {
       lineItems.push({
         price_data: {
-          currency: "usd",
+          currency: stripeCurrency,
           unit_amount: data.taxCents,
           product_data: {
             name:

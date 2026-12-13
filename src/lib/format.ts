@@ -1,15 +1,26 @@
 import type { Locale } from "./i18n/dictionaries";
+import { formatMoney, type Currency } from "./currency";
 
 export function formatUsd(cents: number, locale: Locale = "es"): string {
-  if (cents <= 0) {
-    return locale === "es" ? "Gratis" : "Free";
-  }
-  return new Intl.NumberFormat(locale === "es" ? "es-US" : "en-US", {
-    style: "currency",
-    currency: "USD",
-    minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
-    maximumFractionDigits: 2,
-  }).format(cents / 100);
+  return formatMoney(
+    cents,
+    "USD",
+    locale,
+    cents <= 0 ? (locale === "es" ? "Gratis" : "Free") : undefined
+  );
+}
+
+export function formatCurrencyAmount(
+  cents: number,
+  currency: Currency = "EUR",
+  locale: Locale = "es"
+): string {
+  return formatMoney(
+    cents,
+    currency,
+    locale,
+    cents <= 0 ? (locale === "es" ? "Gratis" : "Free") : undefined
+  );
 }
 
 export function formatBytes(bytes?: number | null): string {

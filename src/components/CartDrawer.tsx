@@ -3,12 +3,22 @@
 import Link from "next/link";
 import { X, Trash2, ArrowRight, ShoppingBag } from "lucide-react";
 import type { Dictionary, Locale } from "@/lib/i18n/dictionaries";
-import { formatUsd } from "@/lib/format";
+import { convertFromEurCents, type Currency } from "@/lib/currency";
+import { formatCurrencyAmount } from "@/lib/format";
 import { resolveMediaUrl } from "@/lib/media";
 import { useCart } from "./CartProvider";
 
-export function CartDrawer({ locale, t }: { locale: Locale; t: Dictionary }) {
+export function CartDrawer({
+  locale,
+  currency,
+  t,
+}: {
+  locale: Locale;
+  currency: Currency;
+  t: Dictionary;
+}) {
   const { items, isOpen, closeCart, removeItem, totalCents } = useCart();
+  const displaySubtotal = convertFromEurCents(totalCents, currency);
 
   if (!isOpen) return null;
 
@@ -45,6 +55,7 @@ export function CartDrawer({ locale, t }: { locale: Locale; t: Dictionary }) {
             <ul className="space-y-3">
               {items.map((item) => {
                 const title = locale === "en" ? item.titleEn : item.titleEs;
+                const displayPrice = convertFromEurCents(item.priceCents, currency);
                 return (
                   <li
                     key={item.id}
@@ -64,7 +75,7 @@ export function CartDrawer({ locale, t }: { locale: Locale; t: Dictionary }) {
                         {title}
                       </Link>
                       <p className="mt-0.5 font-mono text-xs text-[var(--ink-muted)]">
-                        {formatUsd(item.priceCents, locale)}
+                        {formatCurrencyAmount(displayPrice, currency, locale)}
                       </p>
                     </div>
                     <button
@@ -88,7 +99,7 @@ export function CartDrawer({ locale, t }: { locale: Locale; t: Dictionary }) {
               {t.cart.subtotal}
             </span>
             <span className="font-mono text-xl font-bold text-[var(--ink)]">
-              {formatUsd(totalCents, locale)}
+              {formatCurrencyAmount(displaySubtotal, currency, locale)}
             </span>
           </div>
 

@@ -87,6 +87,7 @@ export async function fulfillOrder(
         to: existing.buyerEmail,
         buyerName: existing.buyerName,
         orderNumber: existing.orderNumber,
+        currency: existing.currency,
         totalCents: existing.totalCents,
         guestAccessToken: existing.guestAccessToken,
         locale,

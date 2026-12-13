@@ -5,25 +5,28 @@ import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { ArrowLeft, CreditCard, Globe, Lock, Mail, MapPin, Sparkles, User } from "lucide-react";
 import type { Dictionary, Locale } from "@/lib/i18n/dictionaries";
-import { formatUsd } from "@/lib/format";
+import { convertFromEurCents, type Currency } from "@/lib/currency";
+import { formatCurrencyAmount } from "@/lib/format";
 import { calculateOrderTax, getSortedCountries } from "@/lib/taxes";
 import { useCart } from "./CartProvider";
 
 export function CheckoutClient({
   locale,
+  currency,
   t,
   user,
   stripeReady,
   paypalReady,
 }: {
   locale: Locale;
+  currency: Currency;
   t: Dictionary;
   user: { email?: string | null; name?: string | null } | null;
   stripeReady: boolean;
   paypalReady: boolean;
 }) {
   const router = useRouter();
-  const { items, totalCents: itemsSubtotalCents, clearCart } = useCart();
+  const { items, clearCart } = useCart();
   const [email, setEmail] = useState(user?.email ?? "");
   const [name, setName] = useState(user?.name ?? "");
   const [address, setAddress] = useState("");
@@ -32,6 +35,14 @@ export function CheckoutClient({
   const [error, setError] = useState<string | null>(null);
 
   const countries = useMemo(() => getSortedCountries(locale), [locale]);
+  const itemsSubtotalCents = useMemo(
+    () =>
+      items.reduce(
+        (sum, item) => sum + convertFromEurCents(item.priceCents, currency),
+        0
+      ),
+    [items, currency]
+  );
   const { subtotalCents, taxRatePercent, taxCents, totalCents } = useMemo(
     () => calculateOrderTax(itemsSubtotalCents, country),
     [itemsSubtotalCents, country]
@@ -78,6 +89,7 @@ export function CheckoutClient({
           buyerName: name.trim(),
           buyerAddress: address.trim() || undefined,
           buyerCountry: country,
+          currency,
         }),
       });
 
@@ -274,23 +286,26 @@ export function CheckoutClient({
               {t.checkout.summary}
             </h2>
             <ul className="mt-4 divide-y divide-[var(--border-warm)]">
-              {items.map((item) => (
-                <li key={item.id} className="flex items-center justify-between py-3 text-sm">
-                  <span className="font-medium text-[var(--ink)]">
-                    {locale === "en" ? item.titleEn : item.titleEs}
-                  </span>
-                  <span className="font-mono font-semibold text-[var(--ink)]">
-                    {formatUsd(item.priceCents, locale)}
-                  </span>
-                </li>
-              ))}
+              {items.map((item) => {
+                const displayPrice = convertFromEurCents(item.priceCents, currency);
+                return (
+                  <li key={item.id} className="flex items-center justify-between py-3 text-sm">
+                    <span className="font-medium text-[var(--ink)]">
+                      {locale === "en" ? item.titleEn : item.titleEs}
+                    </span>
+                    <span className="font-mono font-semibold text-[var(--ink)]">
+                      {formatCurrencyAmount(displayPrice, currency, locale)}
+                    </span>
+                  </li>
+                );
+              })}
             </ul>
 
             <div className="mt-3 space-y-2 border-t border-[var(--border-warm)] pt-3 text-sm">
               <div className="flex items-center justify-between text-[var(--ink-muted)]">
                 <span>{t.checkout.subtotal}</span>
                 <span className="font-mono font-semibold text-[var(--ink)]">
-                  {formatUsd(subtotalCents, locale)}
+                  {formatCurrencyAmount(subtotalCents, currency, locale)}
                 </span>
               </div>
               <div className="flex items-center justify-between text-[var(--ink-muted)]">
@@ -302,9 +317,9 @@ export function CheckoutClient({
                 </span>
                 <span className="font-mono font-semibold text-[var(--ink)]">
                   {taxCents > 0
-                    ? formatUsd(taxCents, locale)
-                    : locale === "es"
-                      ? "$0"
+                    ? formatCurrencyAmount(taxCents, currency, locale)
+                    : currency === "EUR"
+                      ? "0 €"
                       : "$0"}
                 </span>
               </div>
@@ -315,7 +330,7 @@ export function CheckoutClient({
                 {t.checkout.total}
               </span>
               <span className="font-mono text-2xl font-bold text-[var(--ink)]">
-                {formatUsd(totalCents, locale)}
+                {formatCurrencyAmount(totalCents, currency, locale)}
               </span>
             </div>
           </div>

@@ -33,6 +33,7 @@ export async function POST(request: Request) {
     const paypalOrder = await createPayPalOrder({
       orderId: data.orderId,
       orderNumber: data.orderNumber,
+      currency: data.currency,
       totalCents: data.totalCents,
       description: `PnP Boardgames (${data.orderNumber}): ${summaryTitle}`,
       returnUrl: `${data.appUrl}/api/checkout/paypal/capture?orderId=${data.orderId}`,

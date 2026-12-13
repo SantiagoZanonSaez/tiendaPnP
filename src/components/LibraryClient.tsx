@@ -14,9 +14,11 @@ import {
   Ticket,
 } from "lucide-react";
 import type { Dictionary, Locale } from "@/lib/i18n/dictionaries";
-import { formatBytes, formatUsd } from "@/lib/format";
+import { normalizeCurrency, type Currency } from "@/lib/currency";
+import { formatBytes, formatCurrencyAmount } from "@/lib/format";
 import { resolveMediaUrl } from "@/lib/media";
 import { useCart } from "./CartProvider";
+import { DualPriceBadge } from "./DualPriceBadge";
 
 export interface LibraryGameItem {
   id: string;
@@ -42,6 +44,7 @@ export interface LibraryOrderItem {
   orderNumber: string;
   status: string;
   provider: string;
+  currency: string;
   totalCents: number;
   guestAccessToken: string;
   createdAt: string;
@@ -65,6 +68,7 @@ export interface AvailableToAddGame {
 
 export function LibraryClient({
   locale,
+  currency,
   t,
   entries,
   orders,
@@ -72,6 +76,7 @@ export function LibraryClient({
   newlyClaimedCount,
 }: {
   locale: Locale;
+  currency: Currency;
   t: Dictionary;
   entries: LibraryGameItem[];
   orders: LibraryOrderItem[];
@@ -329,7 +334,11 @@ export function LibraryClient({
                         </span>
                       </td>
                       <td className="px-4 py-3 font-mono text-xs font-semibold">
-                        {formatUsd(order.totalCents, locale)}
+                        {formatCurrencyAmount(
+                          order.totalCents,
+                          normalizeCurrency(order.currency),
+                          locale
+                        )}
                       </td>
                       <td className="px-4 py-3 text-right">
                         <Link
@@ -450,9 +459,14 @@ export function LibraryClient({
                           <p className="mt-0.5 line-clamp-2 text-xs text-[var(--ink-muted)]">
                             {tagline}
                           </p>
-                          <span className="mt-1 inline-block font-mono text-xs font-bold text-[var(--ink)]">
-                            {formatUsd(g.priceCents, locale)}
-                          </span>
+                          <div className="mt-1.5 inline-block">
+                            <DualPriceBadge
+                              eurCents={g.priceCents}
+                              currency={currency}
+                              locale={locale}
+                              size="sm"
+                            />
+                          </div>
                         </div>
                       </div>
 

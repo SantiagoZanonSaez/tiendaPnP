@@ -44,6 +44,7 @@ export async function getPayPalAccessToken(): Promise<string> {
 export async function createPayPalOrder(params: {
   orderId: string;
   orderNumber: string;
+  currency: "EUR" | "USD";
   totalCents: number;
   returnUrl: string;
   cancelUrl: string;
@@ -67,7 +68,7 @@ export async function createPayPalOrder(params: {
           invoice_id: params.orderNumber,
           description: params.description.slice(0, 127),
           amount: {
-            currency_code: "USD",
+            currency_code: params.currency,
             value,
           },
         },

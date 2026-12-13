@@ -12,7 +12,7 @@ import {
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getDictionary } from "@/lib/i18n/server";
-import { formatUsd } from "@/lib/format";
+import { getCurrency } from "@/lib/currency-server";
 import { resolveGameLanguages } from "@/lib/game-languages";
 import {
   getPublicMediaUrl,
@@ -20,6 +20,7 @@ import {
   isR2Configured,
   listR2Objects,
 } from "@/lib/r2";
+import { DualPriceBadge } from "@/components/DualPriceBadge";
 import { GameGallery } from "@/components/GameGallery";
 import { GamePurchaseActions } from "@/components/GamePurchaseActions";
 import { YouTubeVideoGallery } from "@/components/YouTubeVideoGallery";
@@ -32,7 +33,11 @@ export default async function GameDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const [{ locale, t }, session] = await Promise.all([getDictionary(), auth()]);
+  const [{ locale, t }, currency, session] = await Promise.all([
+    getDictionary(),
+    getCurrency(),
+    auth(),
+  ]);
 
   const game = await prisma.game.findUnique({
     where: { slug },
@@ -107,15 +112,12 @@ export default async function GameDetailPage({
               <h1 className="font-display text-3xl font-bold text-[var(--ink)] sm:text-4xl">
                 {title}
               </h1>
-              <span
-                className={`shrink-0 rounded-xl px-3.5 py-1.5 font-mono text-xl font-bold ${
-                  game.priceCents === 0
-                    ? "bg-[var(--accent-forest)]/15 text-[var(--accent-forest)]"
-                    : "bg-[var(--bg-linen)] text-[var(--ink)]"
-                }`}
-              >
-                {formatUsd(game.priceCents, locale)}
-              </span>
+              <DualPriceBadge
+                eurCents={game.priceCents}
+                currency={currency}
+                locale={locale}
+                size="lg"
+              />
             </div>
 
             <p className="mt-2 text-base text-[var(--ink-muted)]">{tagline}</p>
