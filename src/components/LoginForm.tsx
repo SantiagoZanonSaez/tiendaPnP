@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { KeyRound, Mail, Sparkles } from "lucide-react";
@@ -18,7 +17,6 @@ export function LoginForm({
   googleEnabled: boolean;
   magicLinkEnabled: boolean;
 }) {
-  const router = useRouter();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
@@ -34,15 +32,21 @@ export function LoginForm({
       password,
       redirect: false,
     });
-    setLoading(false);
 
-    if (res?.error) {
+    if (!res || res.error) {
+      setLoading(false);
       setError("Correo o contraseña incorrectos.");
       return;
     }
 
-    router.push(callbackUrl || "/library");
-    router.refresh();
+    const safeTarget =
+      callbackUrl &&
+      callbackUrl.startsWith("/") &&
+      !callbackUrl.startsWith("//") &&
+      !callbackUrl.startsWith("/login")
+        ? callbackUrl
+        : "/";
+    window.location.assign(safeTarget);
   }
 
   async function handleMagicLink() {

@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { signIn } from "next-auth/react";
 import { KeyRound, Mail, User } from "lucide-react";
@@ -16,7 +15,6 @@ export function RegisterForm({
   initialEmail: string;
   claimToken: string;
 }) {
-  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState(initialEmail);
   const [password, setPassword] = useState("");
@@ -51,8 +49,7 @@ export function RegisterForm({
         redirect: false,
       });
 
-      router.push("/library");
-      router.refresh();
+      window.location.assign("/library");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Error");
       setLoading(false);
