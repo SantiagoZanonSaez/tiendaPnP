@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { ArrowLeft, CreditCard, Lock, Mail, Sparkles } from "lucide-react";
+import { useMemo, useState } from "react";
+import { ArrowLeft, CreditCard, Globe, Lock, Mail, MapPin, Sparkles, User } from "lucide-react";
 import type { Dictionary, Locale } from "@/lib/i18n/dictionaries";
 import { formatUsd } from "@/lib/format";
+import { calculateOrderTax, getSortedCountries } from "@/lib/taxes";
 import { useCart } from "./CartProvider";
 
 export function CheckoutClient({
@@ -22,11 +23,19 @@ export function CheckoutClient({
   paypalReady: boolean;
 }) {
   const router = useRouter();
-  const { items, totalCents, clearCart } = useCart();
+  const { items, totalCents: itemsSubtotalCents, clearCart } = useCart();
   const [email, setEmail] = useState(user?.email ?? "");
   const [name, setName] = useState(user?.name ?? "");
+  const [address, setAddress] = useState("");
+  const [country, setCountry] = useState("");
   const [loadingProvider, setLoadingProvider] = useState<"stripe" | "paypal" | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const countries = useMemo(() => getSortedCountries(locale), [locale]);
+  const { subtotalCents, taxRatePercent, taxCents, totalCents } = useMemo(
+    () => calculateOrderTax(itemsSubtotalCents, country),
+    [itemsSubtotalCents, country]
+  );
 
   async function startCheckout(provider: "stripe" | "paypal") {
     if (!email.trim()) {
@@ -34,6 +43,24 @@ export function CheckoutClient({
         locale === "es"
           ? "Ingresa tu correo electrónico para recibir los archivos."
           : "Enter your email address to receive your files."
+      );
+      return;
+    }
+
+    if (!name.trim()) {
+      setError(
+        locale === "es"
+          ? "Ingresa tu nombre para completar el pedido."
+          : "Enter your name to complete your order."
+      );
+      return;
+    }
+
+    if (!country) {
+      setError(
+        locale === "es"
+          ? "Selecciona tu país para calcular los impuestos."
+          : "Select your country to calculate taxes."
       );
       return;
     }
@@ -48,7 +75,9 @@ export function CheckoutClient({
         body: JSON.stringify({
           gameIds: items.map((i) => i.id),
           buyerEmail: email.trim(),
-          buyerName: name.trim() || undefined,
+          buyerName: name.trim(),
+          buyerAddress: address.trim() || undefined,
+          buyerCountry: country,
         }),
       });
 
@@ -106,7 +135,7 @@ export function CheckoutClient({
             <div className="space-y-4">
               <div>
                 <label className="mb-1.5 block text-sm font-semibold text-[var(--ink)]">
-                  {t.checkout.emailLabel}
+                  {t.checkout.emailLabel} <span className="text-[var(--accent-terracotta)]">*</span>
                 </label>
                 <div className="relative">
                   <Mail className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]" />
@@ -123,15 +152,57 @@ export function CheckoutClient({
 
               <div>
                 <label className="mb-1.5 block text-sm font-semibold text-[var(--ink)]">
-                  {t.checkout.nameLabel}
+                  {t.checkout.nameLabel} <span className="text-[var(--accent-terracotta)]">*</span>
                 </label>
-                <input
-                  type="text"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder={t.checkout.namePlaceholder}
-                  className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] px-3 py-2.5 text-sm text-[var(--ink)] focus:border-[var(--accent-terracotta)] focus:outline-none"
-                />
+                <div className="relative">
+                  <User className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]" />
+                  <input
+                    type="text"
+                    required
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder={t.checkout.namePlaceholder}
+                    className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] py-2.5 pr-3 pl-9 text-sm text-[var(--ink)] focus:border-[var(--accent-terracotta)] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-sm font-semibold text-[var(--ink)]">
+                  {t.checkout.addressLabel}
+                </label>
+                <div className="relative">
+                  <MapPin className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]" />
+                  <input
+                    type="text"
+                    value={address}
+                    onChange={(e) => setAddress(e.target.value)}
+                    placeholder={t.checkout.addressPlaceholder}
+                    className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] py-2.5 pr-3 pl-9 text-sm text-[var(--ink)] focus:border-[var(--accent-terracotta)] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="mb-1.5 block text-sm font-semibold text-[var(--ink)]">
+                  {t.checkout.countryLabel} <span className="text-[var(--accent-terracotta)]">*</span>
+                </label>
+                <div className="relative">
+                  <Globe className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]" />
+                  <select
+                    required
+                    value={country}
+                    onChange={(e) => setCountry(e.target.value)}
+                    className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] py-2.5 pr-3 pl-9 text-sm text-[var(--ink)] focus:border-[var(--accent-terracotta)] focus:outline-none"
+                  >
+                    <option value="">{t.checkout.countryPlaceholder}</option>
+                    {countries.map((c) => (
+                      <option key={c.code} value={c.code}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
               <div className="rounded-xl bg-[var(--bg-linen)]/80 p-3.5 text-xs leading-relaxed text-[var(--ink-muted)]">
@@ -214,6 +285,30 @@ export function CheckoutClient({
                 </li>
               ))}
             </ul>
+
+            <div className="mt-3 space-y-2 border-t border-[var(--border-warm)] pt-3 text-sm">
+              <div className="flex items-center justify-between text-[var(--ink-muted)]">
+                <span>{t.checkout.subtotal}</span>
+                <span className="font-mono font-semibold text-[var(--ink)]">
+                  {formatUsd(subtotalCents, locale)}
+                </span>
+              </div>
+              <div className="flex items-center justify-between text-[var(--ink-muted)]">
+                <span>
+                  {t.checkout.tax}{" "}
+                  <span className="text-xs">
+                    ({taxRatePercent > 0 ? t.checkout.euVatNote : t.checkout.noTaxNote})
+                  </span>
+                </span>
+                <span className="font-mono font-semibold text-[var(--ink)]">
+                  {taxCents > 0
+                    ? formatUsd(taxCents, locale)
+                    : locale === "es"
+                      ? "$0"
+                      : "$0"}
+                </span>
+              </div>
+            </div>
 
             <div className="mt-4 flex items-center justify-between border-t border-[var(--border-warm)] pt-4">
               <span className="font-semibold text-[var(--ink)]">

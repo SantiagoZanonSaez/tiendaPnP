@@ -26,25 +26,43 @@ export async function POST(request: Request) {
     const { data } = prepared;
     createdOrderId = data.orderId;
 
+    const lineItems = data.games.map((g) => {
+      const name = data.locale === "en" ? g.titleEn : g.titleEs;
+      const desc = (data.locale === "en" ? g.taglineEn : g.taglineEs).trim();
+      return {
+        price_data: {
+          currency: "usd",
+          unit_amount: g.priceCents,
+          product_data: {
+            name,
+            ...(desc ? { description: desc } : {}),
+          },
+        },
+        quantity: 1,
+      };
+    });
+
+    if (data.taxCents > 0) {
+      lineItems.push({
+        price_data: {
+          currency: "usd",
+          unit_amount: data.taxCents,
+          product_data: {
+            name:
+              data.locale === "en"
+                ? `Tax (${data.taxRatePercent}% EU VAT)`
+                : `Impuestos (${data.taxRatePercent}% IVA UE)`,
+          },
+        },
+        quantity: 1,
+      });
+    }
+
     const stripe = getStripe();
     const stripeSession = await stripe.checkout.sessions.create({
       mode: "payment",
       customer_email: data.buyerEmail,
-      line_items: data.games.map((g) => {
-        const name = data.locale === "en" ? g.titleEn : g.titleEs;
-        const desc = (data.locale === "en" ? g.taglineEn : g.taglineEs).trim();
-        return {
-          price_data: {
-            currency: "usd",
-            unit_amount: g.priceCents,
-            product_data: {
-              name,
-              ...(desc ? { description: desc } : {}),
-            },
-          },
-          quantity: 1,
-        };
-      }),
+      line_items: lineItems,
       metadata: {
         orderId: data.orderId,
         orderNumber: data.orderNumber,

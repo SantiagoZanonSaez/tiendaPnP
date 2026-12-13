@@ -6,11 +6,21 @@ import { generateOrderNumber } from "@/lib/format";
 import { fulfillOrder, generateGuestAccessToken } from "@/lib/orders";
 import { getLocale } from "@/lib/i18n/server";
 import type { Locale } from "@/lib/i18n/dictionaries";
+import { calculateOrderTax, isValidCountryCode } from "@/lib/taxes";
 
 const checkoutSchema = z.object({
   gameIds: z.array(z.string().min(1)).min(1).max(30),
   buyerEmail: z.string().trim().email(),
-  buyerName: z.string().trim().max(80).optional(),
+  buyerName: z.string().trim().min(1).max(100),
+  buyerAddress: z.string().trim().max(240).optional(),
+  buyerCountry: z
+    .string()
+    .trim()
+    .min(2)
+    .max(10)
+    .refine((code) => isValidCountryCode(code), {
+      message: "Selecciona un país válido.",
+    }),
 });
 
 export function getAppUrl(request: Request): string {
@@ -45,6 +55,9 @@ export interface PreparedCheckout {
   orderNumber: string;
   guestAccessToken: string;
   buyerEmail: string;
+  subtotalCents: number;
+  taxCents: number;
+  taxRatePercent: number;
   totalCents: number;
   locale: Locale;
   appUrl: string;
@@ -72,7 +85,10 @@ export async function prepareCheckoutOrder(
     return {
       kind: "error",
       response: NextResponse.json(
-        { error: "Verifica el correo y los juegos seleccionados." },
+        {
+          error:
+            "Completa correo electrónico, nombre y país para continuar con el pedido.",
+        },
         { status: 400 }
       ),
     };
@@ -115,10 +131,16 @@ export async function prepareCheckoutOrder(
     validUserId = existingUser?.id ?? null;
   }
 
-  const totalCents = games.reduce((sum, g) => sum + g.priceCents, 0);
+  const rawSubtotalCents = games.reduce((sum, g) => sum + g.priceCents, 0);
+  const buyerCountry = parsed.data.buyerCountry.trim().toUpperCase();
+  const buyerAddress = parsed.data.buyerAddress?.trim() || null;
+  const buyerName = parsed.data.buyerName.trim();
   const buyerEmail = parsed.data.buyerEmail.toLowerCase();
   const guestAccessToken = generateGuestAccessToken();
   const appUrl = getAppUrl(request);
+
+  const { subtotalCents, taxRatePercent, taxCents, totalCents } =
+    calculateOrderTax(rawSubtotalCents, buyerCountry);
 
   if (totalCents === 0) {
     const order = await prisma.order.create({
@@ -126,9 +148,14 @@ export async function prepareCheckoutOrder(
         orderNumber: generateOrderNumber(),
         userId: validUserId,
         buyerEmail,
-        buyerName: parsed.data.buyerName || session?.user?.name || null,
+        buyerName,
+        buyerAddress,
+        buyerCountry,
         status: "PENDING",
         provider: "FREE",
+        subtotalCents: 0,
+        taxCents: 0,
+        taxRatePercent: 0,
         totalCents: 0,
         locale,
         guestAccessToken,
@@ -150,9 +177,14 @@ export async function prepareCheckoutOrder(
       orderNumber: generateOrderNumber(),
       userId: validUserId,
       buyerEmail,
-      buyerName: parsed.data.buyerName || session?.user?.name || null,
+      buyerName,
+      buyerAddress,
+      buyerCountry,
       status: "PENDING",
       provider,
+      subtotalCents,
+      taxCents,
+      taxRatePercent,
       totalCents,
       locale,
       guestAccessToken,
@@ -173,6 +205,9 @@ export async function prepareCheckoutOrder(
       orderNumber: order.orderNumber,
       guestAccessToken: order.guestAccessToken,
       buyerEmail,
+      subtotalCents,
+      taxCents,
+      taxRatePercent,
       totalCents,
       locale,
       appUrl,

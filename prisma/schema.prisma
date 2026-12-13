@@ -161,11 +161,16 @@ model Order {
   userId            String?
   buyerEmail        String
   buyerName         String?
+  buyerAddress      String?
+  buyerCountry      String?
   status            OrderStatus     @default(PENDING)
   provider          PaymentProvider
   providerSessionId String?         @unique
   providerPaymentId String?
   currency          String          @default("USD")
+  subtotalCents     Int             @default(0)
+  taxCents          Int             @default(0)
+  taxRatePercent    Int             @default(0)
   totalCents        Int
   locale            String          @default("es")
   guestAccessToken  String          @unique

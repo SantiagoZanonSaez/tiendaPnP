@@ -114,6 +114,8 @@ export default async function OrderSuccessPage({
             <p className="mt-1 font-mono text-xs text-[var(--ink-muted)]">
               {t.order.orderNumber}: {order.orderNumber} · {t.order.sentTo}:{" "}
               {order.buyerEmail} · {formatUsd(order.totalCents, locale)}
+              {order.taxCents > 0 &&
+                ` (${t.checkout.subtotal}: ${formatUsd(order.subtotalCents, locale)} + ${t.checkout.tax} ${order.taxRatePercent}%: ${formatUsd(order.taxCents, locale)})`}
             </p>
           </div>
         </div>
