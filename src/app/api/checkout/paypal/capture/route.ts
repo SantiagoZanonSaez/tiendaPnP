@@ -2,12 +2,13 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { fulfillOrder } from "@/lib/orders";
 import { capturePayPalOrder } from "@/lib/paypal";
+import { getAppUrl } from "@/lib/checkout";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   const orderId = searchParams.get("orderId");
   const paypalToken = searchParams.get("token");
-  const appUrl = (process.env.NEXT_PUBLIC_APP_URL || "http://localhost:3000").replace(/\/+$/, "");
+  const appUrl = getAppUrl(request);
 
   if (!orderId || !paypalToken) {
     return NextResponse.redirect(`${appUrl}/checkout?error=paypal_missing_params`);

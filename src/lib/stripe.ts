@@ -4,12 +4,16 @@ const globalForStripe = globalThis as unknown as {
   stripe?: Stripe;
 };
 
+function cleanEnv(val?: string): string {
+  return (val ?? "").trim().replace(/^["']|["']$/g, "");
+}
+
 export function isStripeConfigured(): boolean {
-  return Boolean(process.env.STRIPE_SECRET_KEY);
+  return Boolean(cleanEnv(process.env.STRIPE_SECRET_KEY));
 }
 
 export function getStripe(): Stripe {
-  const key = process.env.STRIPE_SECRET_KEY;
+  const key = cleanEnv(process.env.STRIPE_SECRET_KEY);
   if (!key) {
     throw new Error("STRIPE_SECRET_KEY is not configured.");
   }

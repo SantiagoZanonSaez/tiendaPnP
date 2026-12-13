@@ -1,16 +1,23 @@
+function cleanEnv(val?: string): string {
+  return (val ?? "").trim().replace(/^["']|["']$/g, "");
+}
+
 function getPayPalBaseUrl(): string {
-  return process.env.PAYPAL_ENV === "live"
+  return cleanEnv(process.env.PAYPAL_ENV).toLowerCase() === "live"
     ? "https://api-m.paypal.com"
     : "https://api-m.sandbox.paypal.com";
 }
 
 export function isPayPalConfigured(): boolean {
-  return Boolean(process.env.PAYPAL_CLIENT_ID && process.env.PAYPAL_CLIENT_SECRET);
+  return Boolean(
+    cleanEnv(process.env.PAYPAL_CLIENT_ID) &&
+      cleanEnv(process.env.PAYPAL_CLIENT_SECRET)
+  );
 }
 
 export async function getPayPalAccessToken(): Promise<string> {
-  const clientId = process.env.PAYPAL_CLIENT_ID;
-  const clientSecret = process.env.PAYPAL_CLIENT_SECRET;
+  const clientId = cleanEnv(process.env.PAYPAL_CLIENT_ID);
+  const clientSecret = cleanEnv(process.env.PAYPAL_CLIENT_SECRET);
   if (!clientId || !clientSecret) {
     throw new Error("PayPal credentials are not configured.");
   }
@@ -90,6 +97,10 @@ export async function createPayPalOrder(params: {
   const approveUrl =
     data.links?.find((l) => l.rel === "payer-action" || l.rel === "approve")?.href ?? "";
 
+  if (!approveUrl) {
+    throw new Error("PayPal did not return an approval URL.");
+  }
+
   return { id: data.id, approveUrl };
 }
 
@@ -135,7 +146,7 @@ export async function verifyPayPalWebhookSignature(params: {
   headers: Headers;
   rawBody: string;
 }): Promise<boolean> {
-  const webhookId = process.env.PAYPAL_WEBHOOK_ID;
+  const webhookId = cleanEnv(process.env.PAYPAL_WEBHOOK_ID);
   if (!webhookId) return false;
 
   const accessToken = await getPayPalAccessToken();

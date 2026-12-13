@@ -1,0 +1,189 @@
+import { NextResponse } from "next/server";
+import { z } from "zod";
+import { auth } from "@/auth";
+import { prisma } from "@/lib/prisma";
+import { generateOrderNumber } from "@/lib/format";
+import { fulfillOrder, generateGuestAccessToken } from "@/lib/orders";
+import { getLocale } from "@/lib/i18n/server";
+import type { Locale } from "@/lib/i18n/dictionaries";
+
+const checkoutSchema = z.object({
+  gameIds: z.array(z.string().min(1)).min(1).max(30),
+  buyerEmail: z.string().trim().email(),
+  buyerName: z.string().trim().max(80).optional(),
+});
+
+export function getAppUrl(request: Request): string {
+  const rawEnv = (process.env.NEXT_PUBLIC_APP_URL ?? "")
+    .trim()
+    .replace(/^["']|["']$/g, "")
+    .replace(/\/+$/, "");
+
+  if (rawEnv) {
+    if (rawEnv.startsWith("http://") || rawEnv.startsWith("https://")) {
+      return rawEnv;
+    }
+    return `https://${rawEnv}`;
+  }
+
+  const forwardedHost = request.headers.get("x-forwarded-host");
+  const host = forwardedHost || request.headers.get("host");
+  const proto = request.headers.get("x-forwarded-proto") || "https";
+  if (host) {
+    return `${proto}://${host}`.replace(/\/+$/, "");
+  }
+
+  try {
+    return new URL(request.url).origin;
+  } catch {
+    return "http://localhost:3000";
+  }
+}
+
+export interface PreparedCheckout {
+  orderId: string;
+  orderNumber: string;
+  guestAccessToken: string;
+  buyerEmail: string;
+  totalCents: number;
+  locale: Locale;
+  appUrl: string;
+  games: {
+    id: string;
+    priceCents: number;
+    titleEs: string;
+    titleEn: string;
+    taglineEs: string;
+    taglineEn: string;
+  }[];
+}
+
+export async function prepareCheckoutOrder(
+  request: Request,
+  provider: "STRIPE" | "PAYPAL"
+): Promise<
+  | { kind: "error"; response: NextResponse }
+  | { kind: "free"; redirectUrl: string }
+  | { kind: "ready"; data: PreparedCheckout }
+> {
+  const body = await request.json();
+  const parsed = checkoutSchema.safeParse(body);
+  if (!parsed.success) {
+    return {
+      kind: "error",
+      response: NextResponse.json(
+        { error: "Verifica el correo y los juegos seleccionados." },
+        { status: 400 }
+      ),
+    };
+  }
+
+  const [session, locale] = await Promise.all([auth(), getLocale()]);
+  const uniqueGameIds = Array.from(new Set(parsed.data.gameIds));
+  const games = await prisma.game.findMany({
+    where: {
+      id: { in: uniqueGameIds },
+      published: true,
+    },
+    select: {
+      id: true,
+      priceCents: true,
+      titleEs: true,
+      titleEn: true,
+      taglineEs: true,
+      taglineEn: true,
+    },
+  });
+
+  if (games.length === 0) {
+    return {
+      kind: "error",
+      response: NextResponse.json(
+        { error: "No valid games found." },
+        { status: 400 }
+      ),
+    };
+  }
+
+  // Ensure session user still exists in DB so stale JWT cookies never trigger FK P2003
+  let validUserId: string | null = null;
+  if (session?.user?.id) {
+    const existingUser = await prisma.user.findUnique({
+      where: { id: session.user.id },
+      select: { id: true },
+    });
+    validUserId = existingUser?.id ?? null;
+  }
+
+  const totalCents = games.reduce((sum, g) => sum + g.priceCents, 0);
+  const buyerEmail = parsed.data.buyerEmail.toLowerCase();
+  const guestAccessToken = generateGuestAccessToken();
+  const appUrl = getAppUrl(request);
+
+  if (totalCents === 0) {
+    const order = await prisma.order.create({
+      data: {
+        orderNumber: generateOrderNumber(),
+        userId: validUserId,
+        buyerEmail,
+        buyerName: parsed.data.buyerName || session?.user?.name || null,
+        status: "PENDING",
+        provider: "FREE",
+        totalCents: 0,
+        locale,
+        guestAccessToken,
+        items: {
+          create: games.map((g) => ({
+            gameId: g.id,
+            priceCents: 0,
+            gameTitleSnapshot: locale === "en" ? g.titleEn : g.titleEs,
+          })),
+        },
+      },
+    });
+    await fulfillOrder(order.id);
+    return { kind: "free", redirectUrl: `/order/${order.guestAccessToken}` };
+  }
+
+  const order = await prisma.order.create({
+    data: {
+      orderNumber: generateOrderNumber(),
+      userId: validUserId,
+      buyerEmail,
+      buyerName: parsed.data.buyerName || session?.user?.name || null,
+      status: "PENDING",
+      provider,
+      totalCents,
+      locale,
+      guestAccessToken,
+      items: {
+        create: games.map((g) => ({
+          gameId: g.id,
+          priceCents: g.priceCents,
+          gameTitleSnapshot: locale === "en" ? g.titleEn : g.titleEs,
+        })),
+      },
+    },
+  });
+
+  return {
+    kind: "ready",
+    data: {
+      orderId: order.id,
+      orderNumber: order.orderNumber,
+      guestAccessToken: order.guestAccessToken,
+      buyerEmail,
+      totalCents,
+      locale,
+      appUrl,
+      games,
+    },
+  };
+}
+
+export function formatCheckoutError(prefix: string, error: unknown): string {
+  const raw = error instanceof Error ? error.message : String(error ?? "");
+  // Avoid leaking secret keys if an error string somehow echoes one
+  const redacted = raw.replace(/\b(sk|rk|whsec)_[a-zA-Z0-9_]+\b/g, "$1_***");
+  return redacted ? `${prefix} (${redacted.slice(0, 220)})` : prefix;
+}
