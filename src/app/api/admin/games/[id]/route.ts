@@ -6,23 +6,16 @@ import { deleteR2Object } from "@/lib/r2";
 import { resolveMediaUrl } from "@/lib/media";
 import { normalizeYouTubeUrl } from "@/lib/youtube";
 import { GAME_LANGUAGE_CODES } from "@/lib/game-languages";
+import { GAME_CATEGORIES, normalizeGameCategories } from "@/lib/game-categories";
+
+const categoryEnum = z.enum(GAME_CATEGORIES);
 
 const updateSchema = z.object({
   published: z.boolean().optional(),
   featured: z.boolean().optional(),
   priceCents: z.number().int().min(0).max(500000).optional(),
-  category: z
-    .enum([
-      "STRATEGY",
-      "CARD_GAME",
-      "ROLL_AND_WRITE",
-      "SOLO",
-      "PARTY",
-      "COOP",
-      "ADVENTURE",
-      "FAMILY",
-    ])
-    .optional(),
+  category: categoryEnum.optional(),
+  categories: z.array(categoryEnum).min(1).optional(),
   minPlayers: z.number().int().min(1).max(20).optional(),
   maxPlayers: z.number().int().min(1).max(99).optional(),
   playTimeMin: z.number().int().min(1).max(600).optional(),
@@ -73,10 +66,30 @@ export async function PATCH(
   const fileChanged =
     parsed.data.fileKey !== undefined && parsed.data.fileKey !== existing.fileKey;
 
+  const categoryUpdate =
+    parsed.data.categories !== undefined
+      ? (() => {
+          const normalized = normalizeGameCategories(
+            parsed.data.categories,
+            parsed.data.category ?? existing.category
+          );
+          return {
+            categories: normalized,
+            category: normalized[0],
+          };
+        })()
+      : parsed.data.category !== undefined
+        ? {
+            category: parsed.data.category,
+            categories: [parsed.data.category],
+          }
+        : {};
+
   const updated = await prisma.game.update({
     where: { id },
     data: {
       ...parsed.data,
+      ...categoryUpdate,
       ...(parsed.data.coverImageUrl
         ? { coverImageUrl: resolveMediaUrl(parsed.data.coverImageUrl) }
         : {}),

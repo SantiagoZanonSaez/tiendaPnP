@@ -14,6 +14,7 @@ import { prisma } from "@/lib/prisma";
 import { getDictionary } from "@/lib/i18n/server";
 import { getCurrency, getEurToUsdRate } from "@/lib/currency-server";
 import { resolveGameLanguages } from "@/lib/game-languages";
+import { resolveGameCategories } from "@/lib/game-categories";
 import {
   getPublicMediaUrl,
   isImageKey,
@@ -104,9 +105,14 @@ export default async function GameDetailPage({
         <div className="space-y-6 lg:col-span-6">
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full bg-[var(--bg-linen)] px-3 py-1 text-xs font-semibold text-[var(--ink)]">
-                {t.categories[game.category]}
-              </span>
+              {resolveGameCategories(game).map((cat) => (
+                <span
+                  key={cat}
+                  className="rounded-full bg-[var(--bg-linen)] px-3 py-1 text-xs font-semibold text-[var(--ink)]"
+                >
+                  {t.categories[cat]}
+                </span>
+              ))}
             </div>
 
             <div className="mt-3 flex items-start justify-between gap-4">

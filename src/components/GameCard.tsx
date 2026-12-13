@@ -6,6 +6,7 @@ import type { Dictionary, Locale } from "@/lib/i18n/dictionaries";
 import type { Currency } from "@/lib/currency";
 import { resolveMediaUrl } from "@/lib/media";
 import { resolveGameLanguages } from "@/lib/game-languages";
+import { resolveGameCategories } from "@/lib/game-categories";
 import { useCart } from "./CartProvider";
 import { DualPriceBadge } from "./DualPriceBadge";
 
@@ -15,6 +16,7 @@ export interface PublicGame {
   featured: boolean;
   priceCents: number;
   category: keyof Dictionary["categories"];
+  categories?: Array<keyof Dictionary["categories"]>;
   minPlayers: number;
   maxPlayers: number;
   playTimeMin: number;
@@ -55,6 +57,7 @@ export function GameCard({
       ? `${game.minPlayers}`
       : `${game.minPlayers}–${game.maxPlayers}`;
   const gameLanguages = resolveGameLanguages(game.languages, locale);
+  const gameCategories = resolveGameCategories(game);
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
@@ -64,10 +67,15 @@ export function GameCard({
           alt={title}
           className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
         />
-        <div className="absolute top-3 left-3 flex flex-wrap gap-1.5">
-          <span className="rounded-full bg-[var(--bg-paper)]/95 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--ink)] shadow-xs backdrop-blur-xs">
-            {t.categories[game.category]}
-          </span>
+        <div className="absolute top-3 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-1.5">
+          {gameCategories.map((cat) => (
+            <span
+              key={cat}
+              className="rounded-full bg-[var(--bg-paper)]/95 px-2.5 py-0.5 text-[11px] font-semibold text-[var(--ink)] shadow-xs backdrop-blur-xs"
+            >
+              {t.categories[cat]}
+            </span>
+          ))}
           {game.featured && (
             <span className="rounded-full bg-[var(--accent-brass)] px-2.5 py-0.5 text-[11px] font-semibold text-white shadow-xs">
               {t.catalog.featured}

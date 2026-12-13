@@ -5,6 +5,7 @@ import { RotateCcw, Search } from "lucide-react";
 import type { Dictionary, Locale } from "@/lib/i18n/dictionaries";
 import type { Currency } from "@/lib/currency";
 import { GAME_LANGUAGES } from "@/lib/game-languages";
+import { resolveGameCategories } from "@/lib/game-categories";
 import { GameCard, type PublicGame } from "./GameCard";
 
 const FILTER_LANGUAGE_ORDER = ["es", "en", "fr", "de", "it", "pl"];
@@ -46,7 +47,12 @@ export function CatalogBrowser({
         const hay = `${g.titleEs} ${g.titleEn} ${g.taglineEs} ${g.taglineEn}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
-      if (category !== "ALL" && g.category !== category) return false;
+      if (
+        category !== "ALL" &&
+        !resolveGameCategories(g).includes(category as keyof Dictionary["categories"])
+      ) {
+        return false;
+      }
       if (language !== "ALL") {
         const gameLangs = (g.languages ?? []).map((c) => c.toLowerCase());
         if (!gameLangs.includes(language)) return false;

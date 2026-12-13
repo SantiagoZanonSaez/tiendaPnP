@@ -6,22 +6,17 @@ import { slugify } from "@/lib/format";
 import { resolveMediaUrl } from "@/lib/media";
 import { normalizeYouTubeUrl } from "@/lib/youtube";
 import { GAME_LANGUAGE_CODES } from "@/lib/game-languages";
+import { GAME_CATEGORIES, normalizeGameCategories } from "@/lib/game-categories";
+
+const categoryEnum = z.enum(GAME_CATEGORIES);
 
 const gameSchema = z.object({
   slug: z.string().trim().max(120).optional().nullable(),
   published: z.boolean().default(false),
   featured: z.boolean().default(false),
   priceCents: z.number().int().min(0).max(500000),
-  category: z.enum([
-    "STRATEGY",
-    "CARD_GAME",
-    "ROLL_AND_WRITE",
-    "SOLO",
-    "PARTY",
-    "COOP",
-    "ADVENTURE",
-    "FAMILY",
-  ]),
+  category: categoryEnum.optional(),
+  categories: z.array(categoryEnum).min(1).optional(),
   minPlayers: z.number().int().min(1).max(20),
   maxPlayers: z.number().int().min(1).max(99),
   playTimeMin: z.number().int().min(1).max(600),
@@ -102,9 +97,16 @@ export async function POST(request: Request) {
     )
   ).slice(0, 10);
 
+  const normalizedCategories = normalizeGameCategories(
+    parsed.data.categories,
+    parsed.data.category ?? "STRATEGY"
+  );
+
   const game = await prisma.game.create({
     data: {
       ...parsed.data,
+      category: normalizedCategories[0],
+      categories: normalizedCategories,
       slug,
       coverImageUrl: resolveMediaUrl(parsed.data.coverImageUrl),
       galleryUrls: parsed.data.galleryUrls.map(resolveMediaUrl),

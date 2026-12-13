@@ -15,11 +15,13 @@ enum GameCategory {
   STRATEGY
   CARD_GAME
   ROLL_AND_WRITE
+  FLIP_AND_WRITE
   SOLO
   PARTY
   COOP
   ADVENTURE
   FAMILY
+  SPORTS
 }
 
 enum CraftDifficulty {
@@ -113,6 +115,7 @@ model Game {
   featured        Boolean         @default(false)
   priceCents      Int             @default(0)
   category        GameCategory    @default(STRATEGY)
+  categories      GameCategory[]  @default([STRATEGY])
   minPlayers      Int             @default(1)
   maxPlayers      Int             @default(4)
   playTimeMin     Int             @default(20)

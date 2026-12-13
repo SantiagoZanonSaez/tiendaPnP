@@ -35,6 +35,7 @@ import {
   normalizeYouTubeUrl,
 } from "@/lib/youtube";
 import { GAME_LANGUAGES } from "@/lib/game-languages";
+import { resolveGameCategories } from "@/lib/game-categories";
 
 export interface AdminGameRecord {
   id: string;
@@ -43,6 +44,7 @@ export interface AdminGameRecord {
   featured: boolean;
   priceCents: number;
   category: keyof Dictionary["categories"];
+  categories?: Array<keyof Dictionary["categories"]>;
   minPlayers: number;
   maxPlayers: number;
   playTimeMin: number;
@@ -206,6 +208,7 @@ const emptyForm = (): Omit<AdminGameRecord, "id"> => ({
   featured: false,
   priceCents: 500,
   category: "STRATEGY",
+  categories: ["STRATEGY"],
   minPlayers: 1,
   maxPlayers: 4,
   playTimeMin: 20,
@@ -288,6 +291,7 @@ export function AdminDashboard({
   }
 
   function startEdit(g: AdminGameRecord) {
+    const resolvedCats = resolveGameCategories(g);
     setEditingId(g.id);
     setR2PickerTarget(null);
     setYoutubeInput("");
@@ -296,7 +300,8 @@ export function AdminDashboard({
       published: g.published,
       featured: g.featured,
       priceCents: g.priceCents,
-      category: g.category,
+      category: resolvedCats[0],
+      categories: resolvedCats,
       minPlayers: g.minPlayers,
       maxPlayers: g.maxPlayers,
       playTimeMin: g.playTimeMin,
@@ -499,8 +504,11 @@ export function AdminDashboard({
         form.fileName?.trim() ||
         (trimmedFileKey ? trimmedFileKey.split("/").pop() || null : null);
 
+      const resolvedCategories = resolveGameCategories(form);
       const payload = {
         ...form,
+        category: resolvedCategories[0],
+        categories: resolvedCategories,
         slug: form.slug.trim() || undefined,
         priceCents: Number.isFinite(form.priceCents) ? Math.max(0, Math.round(form.priceCents)) : 0,
         minPlayers: Number.isFinite(form.minPlayers) ? Math.max(1, Math.round(form.minPlayers)) : 1,
@@ -871,7 +879,7 @@ export function AdminDashboard({
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-5">
+          <div className="grid gap-4 sm:grid-cols-4">
             <div>
               <label className="mb-1 block text-xs font-semibold text-[var(--ink-muted)]">
                 Texto URL para SEO
@@ -900,29 +908,6 @@ export function AdminDashboard({
                 }
                 className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] px-3 py-2 font-mono text-sm"
               />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-semibold text-[var(--ink-muted)]">
-                Categoría
-              </label>
-              <select
-                value={form.category}
-                onChange={(e) =>
-                  setForm({
-                    ...form,
-                    category: e.target.value as AdminGameRecord["category"],
-                  })
-                }
-                className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] px-3 py-2 text-sm"
-              >
-                {(Object.keys(t.categories) as Array<keyof Dictionary["categories"]>).map(
-                  (k) => (
-                    <option key={k} value={k}>
-                      {t.categories[k]}
-                    </option>
-                  )
-                )}
-              </select>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-[var(--ink-muted)]">
@@ -1018,6 +1003,50 @@ export function AdminDashboard({
                 onChange={(e) => setForm({ ...form, pageCount: Number(e.target.value) })}
                 className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] px-3 py-2 text-sm"
               />
+            </div>
+          </div>
+
+          {/* Game Categories (multiple) */}
+          <div className="space-y-2.5 rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] p-4">
+            <p className="text-xs font-semibold text-[var(--ink)]">
+              Categorías del juego ({resolveGameCategories(form).length} seleccionadas — mínimo 1)
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {(Object.keys(t.categories) as Array<keyof Dictionary["categories"]>).map(
+                (cat) => {
+                  const currentCats = resolveGameCategories(form);
+                  const active = currentCats.includes(cat);
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() =>
+                        setForm((prev) => {
+                          const prevCats = resolveGameCategories(prev);
+                          if (active && prevCats.length <= 1) {
+                            return prev;
+                          }
+                          const nextCats = active
+                            ? prevCats.filter((c) => c !== cat)
+                            : [...prevCats, cat];
+                          return {
+                            ...prev,
+                            categories: nextCats,
+                            category: nextCats[0],
+                          };
+                        })
+                      }
+                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                        active
+                          ? "border-[var(--accent-terracotta)] bg-[var(--accent-terracotta)]/10 text-[var(--ink)] shadow-2xs"
+                          : "border-[var(--border-warm)] bg-white text-[var(--ink-muted)] opacity-75 hover:opacity-100"
+                      }`}
+                    >
+                      <span>{t.categories[cat]}</span>
+                    </button>
+                  );
+                }
+              )}
             </div>
           </div>
 
@@ -1454,6 +1483,15 @@ export function AdminDashboard({
                   </td>
                   <td className="px-4 py-3 text-right">
                     <div className="inline-flex gap-1.5">
+                      <a
+                        href={`/games/${g.slug}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="rounded-lg border border-[var(--border-warm)] p-1.5 text-[var(--ink)] hover:bg-[var(--bg-linen)]"
+                        title={t.catalog.viewGame}
+                      >
+                        <Eye className="h-3.5 w-3.5" />
+                      </a>
                       <button
                         type="button"
                         onClick={() => startEdit(g)}

@@ -49,6 +49,7 @@ export default async function HomePage() {
         featured: true,
         priceCents: true,
         category: true,
+        categories: true,
         minPlayers: true,
         maxPlayers: true,
         playTimeMin: true,
