@@ -263,6 +263,7 @@ export function AdminDashboard({
   const [tab, setTab] = useState<"games" | "orders" | "codes" | "banner">("games");
   const [banners, setBanners] = useState<HeroBannerItem[]>(heroBanners);
   const [bannerBusy, setBannerBusy] = useState(false);
+  const [deletingOrderId, setDeletingOrderId] = useState<string | null>(null);
   const [youtubeInput, setYoutubeInput] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
@@ -531,6 +532,28 @@ export function AdminDashboard({
       return;
     }
     router.refresh();
+  }
+
+  async function deleteOrder(o: AdminOrderRecord) {
+    const confirmed = window.confirm(
+      `¿Seguro que quieres eliminar el pedido ${o.orderNumber} (${o.buyerEmail})?`
+    );
+    if (!confirmed) return;
+
+    setDeletingOrderId(o.id);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/admin/orders/${o.id}`, { method: "DELETE" });
+      const data = (await res.json()) as { error?: string };
+      if (!res.ok) {
+        throw new Error(data.error || "No se pudo eliminar el pedido.");
+      }
+      router.refresh();
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Error eliminando pedido");
+    } finally {
+      setDeletingOrderId(null);
+    }
   }
 
   async function handleCreateCode(e: React.FormEvent) {
@@ -1461,6 +1484,7 @@ export function AdminDashboard({
                 <th className="px-4 py-3">Estado</th>
                 <th className="px-4 py-3">Juegos</th>
                 <th className="px-4 py-3">Total</th>
+                <th className="px-4 py-3 text-right">Acciones</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-warm)]">
@@ -1477,6 +1501,17 @@ export function AdminDashboard({
                   </td>
                   <td className="px-4 py-3 font-mono text-xs font-semibold">
                     {formatUsd(o.totalCents, locale)}
+                  </td>
+                  <td className="px-4 py-3 text-right">
+                    <button
+                      type="button"
+                      disabled={deletingOrderId === o.id}
+                      onClick={() => deleteOrder(o)}
+                      className="rounded-lg border border-[var(--border-warm)] p-1.5 text-red-700 hover:bg-red-50 disabled:opacity-50"
+                      title={t.admin.delete}
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
                   </td>
                 </tr>
               ))}
