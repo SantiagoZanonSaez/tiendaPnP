@@ -71,12 +71,9 @@ export function CatalogBrowser({
     <section id="catalog" className="mx-auto max-w-6xl px-4 py-10">
       <div className="mb-6 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
         <div>
-          <h2 className="font-display text-2xl font-bold text-[var(--ink)] sm:text-3xl">
+          <h1 className="font-display text-2xl font-bold text-[var(--ink)] sm:text-3xl">
             {t.catalog.title}
-          </h2>
-          <!--<p className="mt-1 text-sm text-[var(--ink-muted)]">
-            {t.catalog.subtitle}
-          </p>-->
+          </h1>
         </div>
 
         {hasActiveFilters && (

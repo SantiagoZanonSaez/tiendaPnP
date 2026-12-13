@@ -30,7 +30,7 @@ export const dictionaries = {
       ctaLibrary: "Ir a mi biblioteca",
     },
     catalog: {
-      title: "Catálogo de Juegos",
+      title: "Consigue Juegos de Mesa Print & Play",
       subtitle: "Filtra por estilo, jugadores, duración o dificultad del recorte.",
       searchPlaceholder: "Buscar juegos por título o mecánica...",
       allCategories: "Todas las categorías",
@@ -217,7 +217,7 @@ export const dictionaries = {
       ctaLibrary: "Open my library",
     },
     catalog: {
-      title: "Game Catalog",
+      title: "Get Print & Play Board Games",
       subtitle: "Filter by genre, player count, playtime, or crafting difficulty.",
       searchPlaceholder: "Search games by title or mechanic...",
       allCategories: "All categories",
