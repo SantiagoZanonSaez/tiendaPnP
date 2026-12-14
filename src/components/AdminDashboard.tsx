@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   CheckCircle2,
   Edit3,
@@ -235,6 +235,9 @@ const emptyForm = (): Omit<AdminGameRecord, "id"> => ({
   fileVersion: "1.0",
 });
 
+const CONFIRM_DISCARD_MESSAGE =
+  "Tienes cambios sin guardar en el formulario del juego. ¿Seguro que quieres salir y descartar el contenido?";
+
 async function parseApiJson<T extends { error?: string }>(res: Response): Promise<T> {
   const raw = await res.text();
   if (!raw) {
@@ -272,7 +275,10 @@ export function AdminDashboard({
   const [youtubeInput, setYoutubeInput] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState<Omit<AdminGameRecord, "id">>(emptyForm());
+  const [form, setForm] = useState<Omit<AdminGameRecord, "id">>(emptyForm);
+  const [initialFormSnapshot, setInitialFormSnapshot] = useState<string>(() =>
+    JSON.stringify(emptyForm())
+  );
   const [saving, setSaving] = useState(false);
   const [translating, setTranslating] = useState(false);
   const [uploading, setUploading] = useState<"cover" | "deliverable" | "gallery" | null>(
@@ -293,9 +299,102 @@ export function AdminDashboard({
   const [newCodeGameId, setNewCodeGameId] = useState(games[0]?.id ?? "");
   const [newCodeUses, setNewCodeUses] = useState(1);
 
-  function startNew() {
+  const isFormDirty = useMemo(
+    () => showForm && JSON.stringify(form) !== initialFormSnapshot,
+    [showForm, form, initialFormSnapshot]
+  );
+  const ignoringPopStateRef = useRef(false);
+
+  useEffect(() => {
+    if (!isFormDirty || saving) return;
+
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+
+    const handleDocumentClick = (e: MouseEvent) => {
+      if (
+        e.defaultPrevented ||
+        e.button !== 0 ||
+        e.metaKey ||
+        e.ctrlKey ||
+        e.shiftKey ||
+        e.altKey
+      ) {
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      const anchor = target?.closest("a[href]") as HTMLAnchorElement | null;
+      if (!anchor) return;
+      if (anchor.target && anchor.target !== "_self") return;
+      if (anchor.hasAttribute("download")) return;
+      const href = anchor.getAttribute("href");
+      if (!href || href.startsWith("#")) return;
+
+      if (!window.confirm(CONFIRM_DISCARD_MESSAGE)) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    };
+
+    const handlePopState = (e: PopStateEvent) => {
+      if (ignoringPopStateRef.current) {
+        ignoringPopStateRef.current = false;
+        e.stopImmediatePropagation();
+        return;
+      }
+      if (!window.confirm(CONFIRM_DISCARD_MESSAGE)) {
+        e.stopImmediatePropagation();
+        ignoringPopStateRef.current = true;
+        window.history.forward();
+      }
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    document.addEventListener("click", handleDocumentClick, true);
+    window.addEventListener("popstate", handlePopState, true);
+
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      document.removeEventListener("click", handleDocumentClick, true);
+      window.removeEventListener("popstate", handlePopState, true);
+    };
+  }, [isFormDirty, saving]);
+
+  function confirmDiscardChanges(): boolean {
+    if (!isFormDirty) return true;
+    return window.confirm(CONFIRM_DISCARD_MESSAGE);
+  }
+
+  function closeForm() {
+    setShowForm(false);
     setEditingId(null);
-    setForm(emptyForm());
+    setR2PickerTarget(null);
+    setYoutubeInput("");
+    setMessage(null);
+  }
+
+  function handleCancelForm() {
+    if (!confirmDiscardChanges()) return;
+    closeForm();
+  }
+
+  function handleSelectTab(nextTab: "games" | "orders" | "codes" | "banner") {
+    if (nextTab === tab) return;
+    if (showForm) {
+      if (!confirmDiscardChanges()) return;
+      closeForm();
+    }
+    setTab(nextTab);
+  }
+
+  function startNew() {
+    const fresh = emptyForm();
+    setEditingId(null);
+    setForm(fresh);
+    setInitialFormSnapshot(JSON.stringify(fresh));
+    setTab("games");
     setShowForm(true);
     setR2PickerTarget(null);
     setYoutubeInput("");
@@ -304,10 +403,7 @@ export function AdminDashboard({
 
   function startEdit(g: AdminGameRecord) {
     const resolvedCats = resolveGameCategories(g);
-    setEditingId(g.id);
-    setR2PickerTarget(null);
-    setYoutubeInput("");
-    setForm({
+    const nextForm: Omit<AdminGameRecord, "id"> = {
       slug: g.slug,
       published: g.published,
       featured: g.featured,
@@ -338,7 +434,13 @@ export function AdminDashboard({
       fileName: g.fileName ?? "",
       fileSizeBytes: g.fileSizeBytes,
       fileVersion: g.fileVersion,
-    });
+    };
+    setEditingId(g.id);
+    setR2PickerTarget(null);
+    setYoutubeInput("");
+    setForm(nextForm);
+    setInitialFormSnapshot(JSON.stringify(nextForm));
+    setTab("games");
     setShowForm(true);
     setMessage(null);
   }
@@ -703,14 +805,16 @@ export function AdminDashboard({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={startNew}
-          className="inline-flex items-center gap-2 self-start rounded-xl bg-[var(--accent-terracotta)] px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-[var(--accent-terracotta-dark)]"
-        >
-          <Plus className="h-4 w-4" />
-          {t.admin.newGame}
-        </button>
+        {!showForm && (
+          <button
+            type="button"
+            onClick={startNew}
+            className="inline-flex items-center gap-2 self-start rounded-xl bg-[var(--accent-terracotta)] px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-[var(--accent-terracotta-dark)]"
+          >
+            <Plus className="h-4 w-4" />
+            {t.admin.newGame}
+          </button>
+        )}
       </div>
 
       {!r2Ready && (
@@ -729,7 +833,7 @@ export function AdminDashboard({
       <div className="mt-6 flex flex-wrap gap-2 border-b border-[var(--border-warm)] pb-3">
         <button
           type="button"
-          onClick={() => setTab("games")}
+          onClick={() => handleSelectTab("games")}
           className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold ${
             tab === "games"
               ? "bg-[var(--ink)] text-white"
@@ -741,7 +845,7 @@ export function AdminDashboard({
         </button>
         <button
           type="button"
-          onClick={() => setTab("orders")}
+          onClick={() => handleSelectTab("orders")}
           className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold ${
             tab === "orders"
               ? "bg-[var(--ink)] text-white"
@@ -753,7 +857,7 @@ export function AdminDashboard({
         </button>
         <button
           type="button"
-          onClick={() => setTab("codes")}
+          onClick={() => handleSelectTab("codes")}
           className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold ${
             tab === "codes"
               ? "bg-[var(--ink)] text-white"
@@ -765,7 +869,7 @@ export function AdminDashboard({
         </button>
         <button
           type="button"
-          onClick={() => setTab("banner")}
+          onClick={() => handleSelectTab("banner")}
           className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold ${
             tab === "banner"
               ? "bg-[var(--ink)] text-white"
@@ -1415,7 +1519,7 @@ export function AdminDashboard({
             <div className="flex items-center gap-3">
               <button
                 type="button"
-                onClick={() => setShowForm(false)}
+                onClick={handleCancelForm}
                 className="rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] px-4 py-2.5 text-sm font-semibold text-[var(--ink)] transition hover:bg-[var(--bg-linen)]"
               >
                 Cancelar
@@ -1434,7 +1538,7 @@ export function AdminDashboard({
       )}
 
       {/* Games Table */}
-      {tab === "games" && (
+      {tab === "games" && !showForm && (
         <div className="mt-6 overflow-x-auto rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)]">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-[var(--border-warm)] bg-[var(--bg-linen)]/60 text-xs uppercase text-[var(--ink-muted)]">

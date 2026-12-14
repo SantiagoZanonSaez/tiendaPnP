@@ -104,21 +104,12 @@ export function GameCard({
       </Link>
 
       <div className="flex flex-1 flex-col p-4">
-        <div className="flex items-start justify-between gap-2">
-          <Link
-            href={`/games/${game.slug}`}
-            className="font-display text-lg font-bold leading-snug text-[var(--ink)] transition group-hover:text-[var(--accent-terracotta)]"
-          >
-            {title}
-          </Link>
-          <DualPriceBadge
-            eurCents={game.priceCents}
-            currency={currency}
-            eurToUsdRate={eurToUsdRate}
-            locale={locale}
-            size="sm"
-          />
-        </div>
+        <Link
+          href={`/games/${game.slug}`}
+          className="block font-display text-lg font-bold leading-snug text-[var(--ink)] transition group-hover:text-[var(--accent-terracotta)]"
+        >
+          {title}
+        </Link>
 
         <p className="mt-1.5 line-clamp-2 text-sm text-[var(--ink-muted)]">
           {tagline}
@@ -139,7 +130,7 @@ export function GameCard({
           </span>
         </div>
 
-        <div className="mt-4 flex items-center gap-2">
+        <div className="mt-auto flex items-center gap-2.5 pt-4">
           {owned ? (
             <a
               href={`/api/games/${game.id}/download`}
@@ -173,12 +164,13 @@ export function GameCard({
               {inCart ? t.catalog.addedToCart : t.catalog.addToCart}
             </button>
           )}
-          <Link
-            href={`/games/${game.slug}`}
-            className="rounded-xl border border-[var(--border-warm)] px-3 py-2 text-xs font-semibold text-[var(--ink)] transition hover:bg-[var(--bg-linen)]"
-          >
-            {t.catalog.viewGame}
-          </Link>
+          <DualPriceBadge
+            eurCents={game.priceCents}
+            currency={currency}
+            eurToUsdRate={eurToUsdRate}
+            locale={locale}
+            size="sm"
+          />
         </div>
       </div>
     </article>
