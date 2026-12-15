@@ -29,6 +29,8 @@ export function CheckoutClient({
 }) {
   const router = useRouter();
   const { items, clearCart } = useCart();
+  const isEmailLocked = Boolean(user?.email?.trim());
+  const isNameLocked = Boolean(user?.name?.trim());
   const [email, setEmail] = useState(user?.email ?? "");
   const [name, setName] = useState(user?.name ?? "");
   const [address, setAddress] = useState("");
@@ -166,10 +168,17 @@ export function CheckoutClient({
                   <input
                     type="email"
                     required
+                    readOnly={isEmailLocked}
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      if (!isEmailLocked) setEmail(e.target.value);
+                    }}
                     placeholder={t.checkout.emailPlaceholder}
-                    className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] py-2.5 pr-3 pl-9 text-sm text-[var(--ink)] focus:border-[var(--accent-terracotta)] focus:outline-none"
+                    className={`w-full rounded-xl border border-[var(--border-warm)] py-2.5 pr-3 pl-9 text-sm focus:outline-none ${
+                      isEmailLocked
+                        ? "cursor-not-allowed bg-[var(--bg-linen)]/70 text-[var(--ink-muted)]"
+                        : "bg-[var(--bg-paper)] text-[var(--ink)] focus:border-[var(--accent-terracotta)]"
+                    }`}
                   />
                 </div>
               </div>
@@ -183,10 +192,17 @@ export function CheckoutClient({
                   <input
                     type="text"
                     required
+                    readOnly={isNameLocked}
                     value={name}
-                    onChange={(e) => setName(e.target.value)}
+                    onChange={(e) => {
+                      if (!isNameLocked) setName(e.target.value);
+                    }}
                     placeholder={t.checkout.namePlaceholder}
-                    className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] py-2.5 pr-3 pl-9 text-sm text-[var(--ink)] focus:border-[var(--accent-terracotta)] focus:outline-none"
+                    className={`w-full rounded-xl border border-[var(--border-warm)] py-2.5 pr-3 pl-9 text-sm focus:outline-none ${
+                      isNameLocked
+                        ? "cursor-not-allowed bg-[var(--bg-linen)]/70 text-[var(--ink-muted)]"
+                        : "bg-[var(--bg-paper)] text-[var(--ink)] focus:border-[var(--accent-terracotta)]"
+                    }`}
                   />
                 </div>
               </div>

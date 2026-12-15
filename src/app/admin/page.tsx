@@ -63,6 +63,12 @@ export default async function AdminPage() {
         _count: {
           select: { orders: true },
         },
+        orders: {
+          where: { buyerCountry: { not: null } },
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          select: { buyerCountry: true },
+        },
         library: {
           orderBy: { createdAt: "desc" },
           select: {
@@ -127,6 +133,7 @@ export default async function AdminPage() {
         hasPassword: Boolean(u.passwordHash),
         authProviders: u.accounts.map((a) => a.provider),
         ordersCount: u._count.orders,
+        country: u.orders[0]?.buyerCountry ?? null,
         createdAt: u.createdAt.toISOString(),
         library: u.library.map((entry) => ({
           id: entry.id,

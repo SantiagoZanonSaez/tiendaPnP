@@ -138,16 +138,18 @@ export async function prepareCheckoutOrder(
   }
 
   // Ensure session user still exists in DB so stale JWT cookies never trigger FK P2003
-  let validUserId: string | null = null;
+  let loggedInUser: { id: string; email: string; name: string | null } | null = null;
   if (session?.user?.id) {
-    const existingUser = await prisma.user.findUnique({
+    loggedInUser = await prisma.user.findUnique({
       where: { id: session.user.id },
-      select: { id: true },
+      select: { id: true, email: true, name: true },
     });
-    validUserId = existingUser?.id ?? null;
   }
+  const validUserId = loggedInUser?.id ?? null;
 
-  const buyerEmail = parsed.data.buyerEmail.toLowerCase();
+  const buyerEmail = loggedInUser
+    ? loggedInUser.email.toLowerCase()
+    : parsed.data.buyerEmail.toLowerCase();
 
   // Require login before paying if the email already belongs to a registered account
   const existingEmailOwner = await prisma.user.findFirst({
@@ -180,7 +182,8 @@ export async function prepareCheckoutOrder(
   const rawSubtotalCents = pricedGames.reduce((sum, g) => sum + g.priceCents, 0);
   const buyerCountry = parsed.data.buyerCountry.trim().toUpperCase();
   const buyerAddress = parsed.data.buyerAddress?.trim() || null;
-  const buyerName = parsed.data.buyerName.trim();
+  const buyerName =
+    loggedInUser?.name?.trim() ? loggedInUser.name.trim() : parsed.data.buyerName.trim();
   const guestAccessToken = generateGuestAccessToken();
   const appUrl = getAppUrl(request);
 

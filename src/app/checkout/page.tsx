@@ -1,4 +1,5 @@
 import { auth } from "@/auth";
+import { prisma } from "@/lib/prisma";
 import { getDictionary } from "@/lib/i18n/server";
 import { getCurrency, getEurToUsdRate } from "@/lib/currency-server";
 import { isStripeConfigured } from "@/lib/stripe";
@@ -15,6 +16,13 @@ export default async function CheckoutPage() {
     auth(),
   ]);
 
+  const dbUser = session?.user?.id
+    ? await prisma.user.findUnique({
+        where: { id: session.user.id },
+        select: { email: true, name: true },
+      })
+    : null;
+
   return (
     <CheckoutClient
       locale={locale}
@@ -23,7 +31,10 @@ export default async function CheckoutPage() {
       t={t}
       user={
         session?.user
-          ? { email: session.user.email, name: session.user.name }
+          ? {
+              email: dbUser?.email ?? session.user.email,
+              name: dbUser?.name ?? session.user.name,
+            }
           : null
       }
       stripeReady={isStripeConfigured()}

@@ -43,6 +43,7 @@ import {
 } from "@/lib/youtube";
 import { GAME_LANGUAGES } from "@/lib/game-languages";
 import { resolveGameCategories } from "@/lib/game-categories";
+import { getCountryLabel } from "@/lib/taxes";
 
 export interface AdminGameRecord {
   id: string;
@@ -117,6 +118,7 @@ export interface AdminUserRecord {
   hasPassword: boolean;
   authProviders: string[];
   ordersCount: number;
+  country: string | null;
   createdAt: string;
   library: {
     id: string;
@@ -2594,6 +2596,17 @@ export function AdminDashboard({
                       {viewingUserDetails.ordersCount} pedidos
                     </dd>
                   </div>
+                  {viewingUserDetails.country && (
+                    <div className="rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] p-3 sm:col-span-2">
+                      <dt className="text-[11px] font-semibold uppercase text-[var(--ink-muted)]">
+                        País
+                      </dt>
+                      <dd className="mt-0.5 text-sm font-medium text-[var(--ink)]">
+                        {getCountryLabel(viewingUserDetails.country, locale)} (
+                        {viewingUserDetails.country})
+                      </dd>
+                    </div>
+                  )}
                   <div className="rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] p-3 sm:col-span-2">
                     <dt className="text-[11px] font-semibold uppercase text-[var(--ink-muted)]">
                       ID interno

@@ -75,6 +75,17 @@ export function isEuVatCountry(code?: string | null): boolean {
   return EU_VAT_CODES.has(code.trim().toUpperCase());
 }
 
+export function getCountryLabel(
+  code?: string | null,
+  locale: Locale = "es"
+): string | null {
+  if (!code) return null;
+  const normalized = code.trim().toUpperCase();
+  const found = COUNTRY_BY_CODE.get(normalized);
+  if (!found) return normalized;
+  return locale === "en" ? found.nameEn : found.nameEs;
+}
+
 export function getSortedCountries(locale: Locale): {
   code: string;
   label: string;
