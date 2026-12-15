@@ -71,6 +71,7 @@ export function LibraryClient({
   currency,
   eurToUsdRate,
   t,
+  initialTab = "games",
   entries,
   orders,
   availableGames,
@@ -80,6 +81,7 @@ export function LibraryClient({
   currency: Currency;
   eurToUsdRate: number;
   t: Dictionary;
+  initialTab?: "games" | "orders" | "add";
   entries: LibraryGameItem[];
   orders: LibraryOrderItem[];
   availableGames: AvailableToAddGame[];
@@ -87,7 +89,7 @@ export function LibraryClient({
 }) {
   const router = useRouter();
   const { addItem, hasItem } = useCart();
-  const [tab, setTab] = useState<"games" | "orders" | "add">("games");
+  const [tab, setTab] = useState<"games" | "orders" | "add">(initialTab);
   const [redeemCode, setRedeemCode] = useState("");
   const [redeemMsg, setRedeemMsg] = useState<{ ok: boolean; text: string } | null>(
     null
@@ -204,18 +206,6 @@ export function LibraryClient({
         >
           <Receipt className="h-4 w-4" />
           {t.library.tabOrders} ({orders.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab("add")}
-          className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
-            tab === "add"
-              ? "bg-[var(--ink)] text-white"
-              : "bg-[var(--bg-card)] text-[var(--ink-muted)] hover:text-[var(--ink)]"
-          }`}
-        >
-          <PlusCircle className="h-4 w-4" />
-          {t.library.tabAddMore}
         </button>
       </div>
 

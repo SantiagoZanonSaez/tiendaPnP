@@ -8,13 +8,21 @@ import { LibraryClient } from "@/components/LibraryClient";
 
 export const dynamic = "force-dynamic";
 
-export default async function LibraryPage() {
-  const [{ locale, t }, currency, eurToUsdRate, session] = await Promise.all([
+export default async function LibraryPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ tab?: string }>;
+}) {
+  const [query, { locale, t }, currency, eurToUsdRate, session] = await Promise.all([
+    searchParams,
     getDictionary(),
     getCurrency(),
     getEurToUsdRate(),
     auth(),
   ]);
+
+  const initialTab =
+    query.tab === "orders" ? "orders" : query.tab === "add" ? "add" : "games";
 
   if (!session?.user?.id) {
     redirect("/login?callbackUrl=/library");
@@ -85,10 +93,12 @@ export default async function LibraryPage() {
 
   return (
     <LibraryClient
+      key={initialTab}
       locale={locale}
       currency={currency}
       eurToUsdRate={eurToUsdRate}
       t={t}
+      initialTab={initialTab}
       newlyClaimedCount={newlyClaimedCount}
       entries={entries.map((e) => ({
         id: e.id,

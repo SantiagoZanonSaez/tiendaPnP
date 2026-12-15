@@ -93,7 +93,7 @@ export const dictionaries = {
       buyOrAdd: "Conseguir este juego",
       claimFree: "Añadir gratis a mi biblioteca",
       alreadyOwned: "Ya tienes este juego en tu biblioteca",
-      goToLibrary: "Ir a mi biblioteca para descargar",
+      goToLibrary: "Ir a mi biblioteca",
       buyNow: "Comprar ahora",
       instantDownloadNote:
         "Descarga digital instantánea (ZIP/PDF). Si compras como invitado recibirás el enlace por email y podrás reclamarlo en tu cuenta cuando quieras.",
@@ -311,7 +311,7 @@ export const dictionaries = {
       buyOrAdd: "Get this game",
       claimFree: "Add free to my library",
       alreadyOwned: "You own this game in your library",
-      goToLibrary: "Go to my library to download",
+      goToLibrary: "Go to my library",
       buyNow: "Buy now",
       instantDownloadNote:
         "Instant digital download (ZIP/PDF). Guest buyers receive an email download link and can claim purchases into an account anytime.",

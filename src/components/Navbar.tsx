@@ -7,6 +7,7 @@ import {
   BookOpen,
   ChevronDown,
   LogOut,
+  Receipt,
   ShieldCheck,
   ShoppingBag,
   Ticket,
@@ -162,6 +163,15 @@ export function Navbar({ locale, currency, t, user }: NavbarProps) {
                     >
                       <BookOpen className="h-4 w-4 text-[var(--accent-forest)]" />
                       <span>{t.nav.library}</span>
+                    </Link>
+
+                    <Link
+                      href="/library?tab=orders"
+                      onClick={() => setMenuOpen(false)}
+                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-[var(--ink)] transition hover:bg-[var(--bg-linen)]"
+                    >
+                      <Receipt className="h-4 w-4 text-[var(--accent-terracotta)]" />
+                      <span>{t.library.tabOrders}</span>
                     </Link>
 
                     <div className="flex items-center justify-between gap-2 rounded-xl px-3 py-2">
