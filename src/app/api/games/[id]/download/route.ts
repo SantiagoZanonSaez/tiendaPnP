@@ -1,7 +1,10 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
+import { getLocale } from "@/lib/i18n/server";
 import { createPresignedDownloadUrl, isR2Configured } from "@/lib/r2";
+
+const COOLDOWN_MS = 24 * 60 * 60 * 1000;
 
 export async function GET(
   request: Request,
@@ -75,17 +78,44 @@ export async function GET(
     );
   }
 
-  await prisma.downloadLog.create({
-    data: {
+  const resolvedFileName =
+    game.fileName ||
+    game.fileKey.split("/").pop() ||
+    `${game.slug}-v${game.fileVersion}.pdf`;
+
+  const cooldownStart = new Date(Date.now() - COOLDOWN_MS);
+  const recentDownload = await prisma.downloadLog.findFirst({
+    where: {
       gameId: game.id,
-      userId: userId ?? null,
-      orderId: authorizedOrderId,
-      source,
+      createdAt: { gte: cooldownStart },
+      ...(userId
+        ? {
+            OR: [
+              { userId },
+              ...(authorizedOrderId ? [{ orderId: authorizedOrderId }] : []),
+            ],
+          }
+        : {
+            orderId: authorizedOrderId,
+          }),
     },
+    orderBy: { createdAt: "desc" },
+    select: { id: true, createdAt: true },
   });
 
-  // Local/demo sample deliverable fallback when R2 is not configured or key uses sample://
-  if (game.fileKey.startsWith("sample://") || !isR2Configured()) {
+  if (recentDownload) {
+    const locale = await getLocale();
+    const errorMessage =
+      locale === "en"
+        ? `You can download this game again in 24 hours. Look for the file ${resolvedFileName} in your downloads folder.`
+        : `Podrás volver a descargar el juego dentro de 24 horas. Busca en tu carpeta de descargas el archivo ${resolvedFileName}`;
+
+    return NextResponse.json({ error: errorMessage }, { status: 429 });
+  }
+
+  const isSampleFallback = game.fileKey.startsWith("sample://") || !isR2Configured();
+
+  if (isSampleFallback) {
     if (mode === "json") {
       const tokenQuery = guestToken ? `?token=${encodeURIComponent(guestToken)}` : "";
       return NextResponse.json({
@@ -93,12 +123,21 @@ export async function GET(
       });
     }
 
+    await prisma.downloadLog.create({
+      data: {
+        gameId: game.id,
+        userId: userId ?? null,
+        orderId: authorizedOrderId,
+        source,
+      },
+    });
+
     const pdfBytes = buildSamplePnpPdf(
       game.titleEn,
       game.titleEs,
       game.fileVersion
     );
-    const filename = (game.fileName || `${game.slug}-pnp.pdf`).replace(/\.zip$/i, ".pdf");
+    const filename = resolvedFileName.replace(/\.zip$/i, ".pdf");
     return new NextResponse(new Uint8Array(pdfBytes), {
       status: 200,
       headers: {
@@ -109,9 +148,18 @@ export async function GET(
     });
   }
 
+  await prisma.downloadLog.create({
+    data: {
+      gameId: game.id,
+      userId: userId ?? null,
+      orderId: authorizedOrderId,
+      source,
+    },
+  });
+
   const signedUrl = await createPresignedDownloadUrl(
     game.fileKey,
-    game.fileName || `${game.slug}-v${game.fileVersion}.pdf`,
+    resolvedFileName,
     300
   );
 

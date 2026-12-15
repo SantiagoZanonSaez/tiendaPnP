@@ -313,8 +313,17 @@ export function AdminDashboard({
   const [editingCodeMaxUses, setEditingCodeMaxUses] = useState(1);
   const [savingCodeId, setSavingCodeId] = useState<string | null>(null);
   const [deletingCodeId, setDeletingCodeId] = useState<string | null>(null);
-  const [viewingRedemptionsCode, setViewingRedemptionsCode] =
-    useState<AdminCodeRecord | null>(null);
+  const [deletingRedemptionId, setDeletingRedemptionId] = useState<string | null>(
+    null
+  );
+  const [viewingRedemptionsCodeId, setViewingRedemptionsCodeId] = useState<
+    string | null
+  >(null);
+
+  const viewingRedemptionsCode = useMemo(
+    () => codes.find((c) => c.id === viewingRedemptionsCodeId) ?? null,
+    [codes, viewingRedemptionsCodeId]
+  );
 
   const isFormDirty = useMemo(
     () => showForm && JSON.stringify(form) !== initialFormSnapshot,
@@ -787,14 +796,46 @@ export function AdminDashboard({
       if (editingCodeId === c.id) {
         setEditingCodeId(null);
       }
-      if (viewingRedemptionsCode?.id === c.id) {
-        setViewingRedemptionsCode(null);
+      if (viewingRedemptionsCodeId === c.id) {
+        setViewingRedemptionsCodeId(null);
       }
       router.refresh();
     } catch (err) {
       setMessage(err instanceof Error ? err.message : "Error eliminando código");
     } finally {
       setDeletingCodeId(null);
+    }
+  }
+
+  async function handleDeleteRedemption(
+    c: AdminCodeRecord,
+    redemption: AdminCodeRecord["redemptions"][number]
+  ) {
+    const confirmed = window.confirm(
+      `¿Seguro que quieres anular el canje de ${redemption.user.email} para el código ${c.code}? Se eliminará(n) de su biblioteca los juegos asociados a este código.`
+    );
+    if (!confirmed) return;
+
+    setDeletingRedemptionId(redemption.id);
+    setMessage(null);
+    try {
+      const res = await fetch(
+        `/api/admin/codes/${c.id}/redemptions/${redemption.id}`,
+        { method: "DELETE" }
+      );
+      const data = await parseApiJson<{ error?: string }>(res);
+      if (!res.ok) {
+        throw new Error(
+          data.error || `Error al eliminar el canje (${res.status})`
+        );
+      }
+      router.refresh();
+    } catch (err) {
+      setMessage(
+        err instanceof Error ? err.message : "Error anulando el canje"
+      );
+    } finally {
+      setDeletingRedemptionId(null);
     }
   }
 
@@ -1928,7 +1969,7 @@ export function AdminDashboard({
                       <td className="px-4 py-3">
                         <button
                           type="button"
-                          onClick={() => setViewingRedemptionsCode(c)}
+                          onClick={() => setViewingRedemptionsCodeId(c.id)}
                           className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-warm)] bg-[var(--bg-paper)] px-2.5 py-1 text-xs font-semibold text-[var(--ink)] transition hover:bg-[var(--bg-linen)]"
                         >
                           <Users className="h-3.5 w-3.5 text-[var(--accent-terracotta)]" />
@@ -1967,10 +2008,10 @@ export function AdminDashboard({
           {viewingRedemptionsCode && (
             <div
               className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
-              onClick={() => setViewingRedemptionsCode(null)}
+              onClick={() => setViewingRedemptionsCodeId(null)}
             >
               <div
-                className="w-full max-w-xl rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] p-6 shadow-2xl"
+                className="w-full max-w-2xl rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] p-6 shadow-2xl"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex items-start justify-between gap-4 border-b border-[var(--border-warm)] pb-3">
@@ -1989,7 +2030,7 @@ export function AdminDashboard({
                   </div>
                   <button
                     type="button"
-                    onClick={() => setViewingRedemptionsCode(null)}
+                    onClick={() => setViewingRedemptionsCodeId(null)}
                     aria-label="Cerrar listado"
                     className="rounded-full border border-[var(--border-warm)] p-1.5 text-[var(--ink)] hover:bg-[var(--bg-linen)]"
                   >
@@ -2009,6 +2050,7 @@ export function AdminDashboard({
                           <th className="px-3 py-2">Usuario</th>
                           <th className="px-3 py-2">Email</th>
                           <th className="px-3 py-2">Fecha de canje</th>
+                          <th className="px-3 py-2 text-right">Acciones</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[var(--border-warm)]">
@@ -2028,6 +2070,22 @@ export function AdminDashboard({
                                   timeStyle: "short",
                                 }
                               )}
+                            </td>
+                            <td className="px-3 py-2 text-right">
+                              <button
+                                type="button"
+                                disabled={deletingRedemptionId === r.id}
+                                onClick={() =>
+                                  handleDeleteRedemption(
+                                    viewingRedemptionsCode,
+                                    r
+                                  )
+                                }
+                                className="inline-flex items-center justify-center rounded-lg border border-[var(--border-warm)] p-1.5 text-red-700 hover:bg-red-50 disabled:opacity-40"
+                                title="Anular canje y quitar juego(s) de la biblioteca"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
                             </td>
                           </tr>
                         ))}

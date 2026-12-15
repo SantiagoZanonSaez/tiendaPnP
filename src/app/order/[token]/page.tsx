@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { BookOpen, CheckCircle2, Clock, Download, UserPlus } from "lucide-react";
+import { BookOpen, CheckCircle2, Clock, UserPlus } from "lucide-react";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getDictionary } from "@/lib/i18n/server";
@@ -9,6 +9,7 @@ import { normalizeCurrency } from "@/lib/currency";
 import { resolveMediaUrl } from "@/lib/media";
 import { fulfillOrder } from "@/lib/orders";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
+import { DownloadGameButton } from "@/components/DownloadGameButton";
 import {
   ClaimOrderButton,
   ClearCartOnMount,
@@ -147,13 +148,14 @@ export default async function OrderSuccessPage({
                         </Link>
                     </div>
 
-                    <a
-                      href={`/api/games/${item.game.id}/download?token=${encodeURIComponent(order.guestAccessToken)}`}
+                    <DownloadGameButton
+                      gameId={item.game.id}
+                      guestToken={order.guestAccessToken}
+                      label={t.order.downloadFile}
+                      loadingLabel={t.library.downloading}
+                      iconClassName="h-4 w-4"
                       className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--accent-terracotta)] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[var(--accent-terracotta-dark)]"
-                    >
-                      <Download className="h-4 w-4" />
-                      {t.order.downloadFile}
-                    </a>
+                    />
                   </li>
                 );
               })}

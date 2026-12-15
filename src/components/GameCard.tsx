@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { Check, Clock, Download, Scissors, ShoppingBag, Users } from "lucide-react";
+import { Check, Clock, Scissors, ShoppingBag, Users } from "lucide-react";
 import type { Dictionary, Locale } from "@/lib/i18n/dictionaries";
 import type { Currency } from "@/lib/currency";
 import { resolveMediaUrl } from "@/lib/media";
 import { resolveGameLanguages } from "@/lib/game-languages";
 import { resolveGameCategories } from "@/lib/game-categories";
 import { useCart } from "./CartProvider";
+import { DownloadGameButton } from "./DownloadGameButton";
 import { DualPriceBadge } from "./DualPriceBadge";
 
 export interface PublicGame {
@@ -132,13 +133,12 @@ export function GameCard({
 
         <div className="mt-auto flex items-center gap-2.5 pt-4">
           {owned ? (
-            <a
-              href={`/api/games/${game.id}/download`}
+            <DownloadGameButton
+              gameId={game.id}
+              label={t.catalog.downloadNow}
+              loadingLabel={t.library.downloading}
               className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--accent-forest)] px-3 py-2 text-xs font-semibold text-white transition hover:opacity-90"
-            >
-              <Download className="h-3.5 w-3.5" />
-              {t.catalog.downloadNow}
-            </a>
+            />
           ) : (
             <button
               type="button"

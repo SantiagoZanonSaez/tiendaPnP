@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import {
   BookOpen,
-  Download,
   ExternalLink,
   PlusCircle,
   Receipt,
@@ -18,6 +17,7 @@ import { normalizeCurrency, type Currency } from "@/lib/currency";
 import { formatBytes, formatCurrencyAmount } from "@/lib/format";
 import { resolveMediaUrl } from "@/lib/media";
 import { useCart } from "./CartProvider";
+import { DownloadGameButton } from "./DownloadGameButton";
 import { DualPriceBadge } from "./DualPriceBadge";
 
 export interface LibraryGameItem {
@@ -285,13 +285,12 @@ export function LibraryClient({
                       </p>
 
                       <div className="mt-4 flex gap-2 pt-2">
-                        <a
-                          href={`/api/games/${entry.game.id}/download`}
+                        <DownloadGameButton
+                          gameId={entry.game.id}
+                          label={t.library.download}
+                          loadingLabel={t.library.downloading}
                           className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-[var(--accent-forest)] px-3 py-2.5 text-xs font-semibold text-white transition hover:opacity-90"
-                        >
-                          <Download className="h-3.5 w-3.5" />
-                          {t.library.download}
-                        </a>
+                        />
                         <Link
                           href={`/games/${entry.game.slug}`}
                           className="rounded-xl border border-[var(--border-warm)] px-3 py-2.5 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--bg-linen)]"
