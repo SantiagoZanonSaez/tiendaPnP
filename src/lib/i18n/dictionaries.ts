@@ -21,6 +21,8 @@ export const dictionaries = {
       login: "Entrar",
       register: "Crear cuenta",
       logout: "Salir",
+      privacyPolicy: "Política de privacidad",
+      termsOfService: "Condiciones del Servicio",
     },
     hero: {
       eyebrow: "Edición Digital Print & Play",
@@ -237,6 +239,8 @@ export const dictionaries = {
       login: "Sign in",
       register: "Sign up",
       logout: "Sign out",
+      privacyPolicy: "Privacy Policy",
+      termsOfService: "Terms of Service",
     },
     hero: {
       eyebrow: "Digital Print & Play Edition",

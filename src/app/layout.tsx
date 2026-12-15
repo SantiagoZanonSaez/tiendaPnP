@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Fraunces, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { auth } from "@/auth";
@@ -72,7 +73,21 @@ export default async function RootLayout({
               <p className="font-display font-semibold text-[var(--ink)]">
                 {t.brand.name}
               </p>
-              <p>{t.brand.tagline}</p>
+              <p className="text-center">{t.brand.tagline}</p>
+              <div className="flex flex-wrap items-center justify-center gap-4">
+                <Link
+                  href="/privacy-policy"
+                  className="font-medium text-[var(--ink)] underline-offset-4 transition hover:text-[var(--accent-terracotta)] hover:underline"
+                >
+                  {t.nav.privacyPolicy}
+                </Link>
+                <Link
+                  href="/terms-of-service"
+                  className="font-medium text-[var(--ink)] underline-offset-4 transition hover:text-[var(--accent-terracotta)] hover:underline"
+                >
+                  {t.nav.termsOfService}
+                </Link>
+              </div>
             </div>
           </footer>
           <CartDrawer

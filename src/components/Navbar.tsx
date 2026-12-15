@@ -6,7 +6,6 @@ import { signOut } from "next-auth/react";
 import {
   BookOpen,
   ChevronDown,
-  Dices,
   LogOut,
   ShieldCheck,
   ShoppingBag,
@@ -58,9 +57,18 @@ export function Navbar({ locale, currency, t, user }: NavbarProps) {
     <header className="sticky top-0 z-40 border-b border-[var(--border-warm)] bg-[var(--bg-paper)]/90 backdrop-blur-md">
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3.5">
         <Link href="/" className="flex items-center gap-2.5 group">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--accent-terracotta)] text-white shadow-sm transition group-hover:rotate-6">
-            <Dices className="h-5 w-5" />
-          </span>
+          <svg
+            viewBox="0 0 100 100"
+            aria-hidden="true"
+            className="h-9 w-9 shrink-0 text-[var(--ink)] drop-shadow-xs transition group-hover:rotate-6"
+            fill="currentColor"
+          >
+            <path
+              fillRule="evenodd"
+              d="M10.5 0H66.6V21.5A12 12 0 0 0 78.6 33.5H100V89.5A10.5 10.5 0 0 1 89.5 100H10.5A10.5 10.5 0 0 1 0 89.5V10.5A10.5 10.5 0 0 1 10.5 0ZM13.1 23.2a10.1 10.1 0 1 0 20.2 0a10.1 10.1 0 1 0-20.2 0ZM39.9 50a10.1 10.1 0 1 0 20.2 0a10.1 10.1 0 1 0-20.2 0ZM13.1 76.8a10.1 10.1 0 1 0 20.2 0a10.1 10.1 0 1 0-20.2 0ZM66.7 76.8a10.1 10.1 0 1 0 20.2 0a10.1 10.1 0 1 0-20.2 0Z"
+            />
+            <path d="M68.6 0L100 31.4H78.6A10 10 0 0 1 68.6 21.4Z" />
+          </svg>
           <div>
             <span className="font-display text-lg font-bold tracking-tight text-[var(--ink)]">
               {t.brand.name}
