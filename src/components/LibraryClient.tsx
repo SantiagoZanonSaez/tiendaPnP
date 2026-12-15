@@ -106,12 +106,24 @@ export function LibraryClient({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ code: redeemCode.trim() }),
       });
-      const data = (await res.json()) as { error?: string };
+      const data = (await res.json()) as {
+        error?: string;
+        games?: { titleEs: string; titleEn: string }[];
+      };
       if (!res.ok) {
         throw new Error(data.error || "Error");
       }
       setRedeemCode("");
-      setRedeemMsg({ ok: true, text: t.library.redeemSuccess });
+      const addedCount = data.games?.length ?? 1;
+      setRedeemMsg({
+        ok: true,
+        text:
+          addedCount > 1
+            ? locale === "en"
+              ? `${addedCount} games added to your library!`
+              : `¡${addedCount} juegos añadidos a tu biblioteca!`
+            : t.library.redeemSuccess,
+      });
       router.refresh();
     } catch (err) {
       setRedeemMsg({

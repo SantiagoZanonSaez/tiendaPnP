@@ -65,6 +65,7 @@ model User {
   orders          Order[]
   library         LibraryEntry[]
   downloadLogs    DownloadLog[]
+  redeemRedemptions RedeemCodeRedemption[]
   createdAt       DateTime       @default(now())
   updatedAt       DateTime       @updatedAt
 }
@@ -149,6 +150,7 @@ model Game {
   orderItems    OrderItem[]
   libraryItems  LibraryEntry[]
   redeemCodes   RedeemCode[]
+  redeemCodeGames RedeemCodeGame[]
   downloadLogs  DownloadLog[]
 
   createdAt DateTime @default(now())
@@ -230,9 +232,36 @@ model RedeemCode {
   active    Boolean   @default(true)
   expiresAt DateTime?
 
-  game Game @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  game        Game                   @relation(fields: [gameId], references: [id], onDelete: Cascade)
+  games       RedeemCodeGame[]
+  redemptions RedeemCodeRedemption[]
 
   createdAt DateTime @default(now())
+}
+
+model RedeemCodeGame {
+  id           String @id @default(cuid())
+  redeemCodeId String
+  gameId       String
+
+  redeemCode RedeemCode @relation(fields: [redeemCodeId], references: [id], onDelete: Cascade)
+  game       Game       @relation(fields: [gameId], references: [id], onDelete: Cascade)
+
+  @@unique([redeemCodeId, gameId])
+  @@index([gameId])
+}
+
+model RedeemCodeRedemption {
+  id           String   @id @default(cuid())
+  redeemCodeId String
+  userId       String
+  createdAt    DateTime @default(now())
+
+  redeemCode RedeemCode @relation(fields: [redeemCodeId], references: [id], onDelete: Cascade)
+  user       User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([redeemCodeId, userId])
+  @@index([redeemCodeId, createdAt])
 }
 
 model DownloadLog {

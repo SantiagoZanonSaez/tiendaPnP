@@ -36,7 +36,18 @@ export default async function AdminPage() {
     prisma.redeemCode.findMany({
       orderBy: { createdAt: "desc" },
       include: {
-        game: { select: { titleEs: true, titleEn: true } },
+        game: { select: { id: true, titleEs: true, titleEn: true } },
+        games: {
+          include: {
+            game: { select: { id: true, titleEs: true, titleEn: true } },
+          },
+        },
+        redemptions: {
+          orderBy: { createdAt: "desc" },
+          include: {
+            user: { select: { id: true, name: true, email: true } },
+          },
+        },
       },
     }),
     r2Ready
@@ -69,7 +80,22 @@ export default async function AdminPage() {
         createdAt: o.createdAt.toISOString(),
         items: o.items,
       }))}
-      codes={codes}
+      codes={codes.map((c) => ({
+        id: c.id,
+        code: c.code,
+        gameId: c.gameId,
+        maxUses: c.maxUses,
+        usedCount: c.usedCount,
+        active: c.active,
+        createdAt: c.createdAt.toISOString(),
+        game: c.game,
+        games: c.games,
+        redemptions: c.redemptions.map((r) => ({
+          id: r.id,
+          createdAt: r.createdAt.toISOString(),
+          user: r.user,
+        })),
+      }))}
       heroBanners={heroBanners}
       r2Ready={r2Ready}
     />

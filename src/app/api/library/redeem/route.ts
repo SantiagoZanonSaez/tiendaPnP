@@ -29,6 +29,13 @@ export async function POST(request: Request) {
           game: {
             select: { id: true, titleEs: true, titleEn: true },
           },
+          games: {
+            include: {
+              game: {
+                select: { id: true, titleEs: true, titleEn: true },
+              },
+            },
+          },
         },
       });
 
@@ -42,16 +49,42 @@ export async function POST(request: Request) {
         throw new Error("Este código ya alcanzó el límite de usos.");
       }
 
-      const existing = await tx.libraryEntry.findUnique({
+      const alreadyRedeemedByUser = await tx.redeemCodeRedemption.findUnique({
         where: {
-          userId_gameId: {
+          redeemCodeId_userId: {
+            redeemCodeId: redeem.id,
             userId: session.user.id,
-            gameId: redeem.gameId,
           },
         },
       });
-      if (existing) {
-        throw new Error("Ya tienes este juego en tu biblioteca.");
+      if (alreadyRedeemedByUser) {
+        throw new Error("Ya has canjeado este código anteriormente.");
+      }
+
+      const targetGames =
+        redeem.games.length > 0
+          ? redeem.games.map((entry) => entry.game)
+          : [redeem.game];
+
+      const uniqueGamesMap = new Map(targetGames.map((g) => [g.id, g]));
+      const uniqueGames = Array.from(uniqueGamesMap.values());
+
+      const existingEntries = await tx.libraryEntry.findMany({
+        where: {
+          userId: session.user.id,
+          gameId: { in: uniqueGames.map((g) => g.id) },
+        },
+        select: { gameId: true },
+      });
+      const ownedIds = new Set(existingEntries.map((e) => e.gameId));
+      const gamesToAdd = uniqueGames.filter((g) => !ownedIds.has(g.id));
+
+      if (gamesToAdd.length === 0) {
+        throw new Error(
+          uniqueGames.length > 1
+            ? "Ya tienes todos los juegos de este código en tu biblioteca."
+            : "Ya tienes este juego en tu biblioteca."
+        );
       }
 
       await tx.redeemCode.update({
@@ -59,18 +92,30 @@ export async function POST(request: Request) {
         data: { usedCount: { increment: 1 } },
       });
 
-      await tx.libraryEntry.create({
+      await tx.redeemCodeRedemption.create({
         data: {
+          redeemCodeId: redeem.id,
           userId: session.user.id,
-          gameId: redeem.gameId,
-          acquiredVia: "REDEEM_CODE",
         },
       });
 
-      return redeem.game;
+      await tx.libraryEntry.createMany({
+        data: gamesToAdd.map((g) => ({
+          userId: session.user.id,
+          gameId: g.id,
+          acquiredVia: "REDEEM_CODE",
+        })),
+        skipDuplicates: true,
+      });
+
+      return gamesToAdd;
     });
 
-    return NextResponse.json({ success: true, game: result });
+    return NextResponse.json({
+      success: true,
+      game: result[0],
+      games: result,
+    });
   } catch (err) {
     return NextResponse.json(
       { error: err instanceof Error ? err.message : "No se pudo canjear el código." },

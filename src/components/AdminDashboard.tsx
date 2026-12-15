@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  Check,
   CheckCircle2,
   Edit3,
   Eye,
@@ -18,6 +19,7 @@ import {
   Ticket,
   Trash2,
   Upload,
+  Users,
   Video,
   X,
 } from "lucide-react";
@@ -90,7 +92,14 @@ export interface AdminCodeRecord {
   maxUses: number;
   usedCount: number;
   active: boolean;
-  game: { titleEs: string; titleEn: string };
+  createdAt: string;
+  game: { id: string; titleEs: string; titleEn: string };
+  games: { game: { id: string; titleEs: string; titleEn: string } }[];
+  redemptions: {
+    id: string;
+    createdAt: string;
+    user: { id: string; name: string | null; email: string };
+  }[];
 }
 
 export interface HeroBannerItem {
@@ -294,10 +303,18 @@ export function AdminDashboard({
   const [r2Loading, setR2Loading] = useState(false);
   const [r2Search, setR2Search] = useState("");
 
-  // Redeem code creation state
+  // Redeem code creation & management state
   const [newCode, setNewCode] = useState("");
-  const [newCodeGameId, setNewCodeGameId] = useState(games[0]?.id ?? "");
+  const [newCodeGameIds, setNewCodeGameIds] = useState<string[]>(() =>
+    games[0]?.id ? [games[0].id] : []
+  );
   const [newCodeUses, setNewCodeUses] = useState(1);
+  const [editingCodeId, setEditingCodeId] = useState<string | null>(null);
+  const [editingCodeMaxUses, setEditingCodeMaxUses] = useState(1);
+  const [savingCodeId, setSavingCodeId] = useState<string | null>(null);
+  const [deletingCodeId, setDeletingCodeId] = useState<string | null>(null);
+  const [viewingRedemptionsCode, setViewingRedemptionsCode] =
+    useState<AdminCodeRecord | null>(null);
 
   const isFormDirty = useMemo(
     () => showForm && JSON.stringify(form) !== initialFormSnapshot,
@@ -702,22 +719,83 @@ export function AdminDashboard({
   async function handleCreateCode(e: React.FormEvent) {
     e.preventDefault();
     setMessage(null);
+    if (newCodeGameIds.length === 0) {
+      setMessage("Selecciona al menos un juego para el código.");
+      return;
+    }
     const res = await fetch("/api/admin/codes", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         code: newCode,
-        gameId: newCodeGameId,
+        gameIds: newCodeGameIds,
         maxUses: newCodeUses,
       }),
     });
-    const data = (await res.json()) as { error?: string };
+    const data = await parseApiJson<{ error?: string }>(res);
     if (!res.ok) {
-      setMessage(data.error || "Error creating code");
+      setMessage(data.error || `Error al crear el código (${res.status})`);
       return;
     }
     setNewCode("");
     router.refresh();
+  }
+
+  function startEditCode(c: AdminCodeRecord) {
+    setEditingCodeId(c.id);
+    setEditingCodeMaxUses(c.maxUses);
+    setMessage(null);
+  }
+
+  async function handleSaveCodeMaxUses(c: AdminCodeRecord) {
+    setSavingCodeId(c.id);
+    setMessage(null);
+    try {
+      const nextMaxUses = Math.max(1, Math.round(editingCodeMaxUses || 1));
+      const res = await fetch(`/api/admin/codes/${c.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ maxUses: nextMaxUses }),
+      });
+      const data = await parseApiJson<{ error?: string }>(res);
+      if (!res.ok) {
+        throw new Error(data.error || `Error al actualizar el código (${res.status})`);
+      }
+      setEditingCodeId(null);
+      router.refresh();
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Error actualizando código");
+    } finally {
+      setSavingCodeId(null);
+    }
+  }
+
+  async function handleDeleteCode(c: AdminCodeRecord) {
+    const confirmed = window.confirm(
+      `¿Seguro que quieres eliminar el código ${c.code}?`
+    );
+    if (!confirmed) return;
+
+    setDeletingCodeId(c.id);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/admin/codes/${c.id}`, { method: "DELETE" });
+      const data = await parseApiJson<{ error?: string }>(res);
+      if (!res.ok) {
+        throw new Error(data.error || `Error al eliminar el código (${res.status})`);
+      }
+      if (editingCodeId === c.id) {
+        setEditingCodeId(null);
+      }
+      if (viewingRedemptionsCode?.id === c.id) {
+        setViewingRedemptionsCode(null);
+      }
+      router.refresh();
+    } catch (err) {
+      setMessage(err instanceof Error ? err.message : "Error eliminando código");
+    } finally {
+      setDeletingCodeId(null);
+    }
   }
 
   function handleAddYoutubeUrl() {
@@ -1690,54 +1768,91 @@ export function AdminDashboard({
         <div className="mt-6 space-y-6">
           <form
             onSubmit={handleCreateCode}
-            className="flex flex-col gap-3 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] p-4 sm:flex-row sm:items-end"
+            className="space-y-4 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] p-4"
           >
-            <div className="flex-1">
-              <label className="mb-1 block text-xs font-semibold text-[var(--ink-muted)]">
-                Código
-              </label>
-              <input
-                required
-                value={newCode}
-                onChange={(e) => setNewCode(e.target.value)}
-                placeholder="PNP-KICKSTARTER-2026"
-                className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] px-3 py-2 font-mono text-sm uppercase"
-              />
-            </div>
-            <div className="flex-1">
-              <label className="mb-1 block text-xs font-semibold text-[var(--ink-muted)]">
-                Juego
-              </label>
-              <select
-                value={newCodeGameId}
-                onChange={(e) => setNewCodeGameId(e.target.value)}
-                className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] px-3 py-2 text-sm"
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
+              <div className="flex-1">
+                <label className="mb-1 block text-xs font-semibold text-[var(--ink-muted)]">
+                  Código
+                </label>
+                <input
+                  required
+                  value={newCode}
+                  onChange={(e) => setNewCode(e.target.value)}
+                  placeholder="PNP-KICKSTARTER-2026"
+                  className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] px-3 py-2 font-mono text-sm uppercase"
+                />
+              </div>
+              <div className="w-36">
+                <label className="mb-1 block text-xs font-semibold text-[var(--ink-muted)]">
+                  Códigos disponibles
+                </label>
+                <input
+                  type="number"
+                  min="1"
+                  value={newCodeUses}
+                  onChange={(e) => setNewCodeUses(Number(e.target.value))}
+                  className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] px-3 py-2 text-sm"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={newCodeGameIds.length === 0}
+                className="rounded-xl bg-[var(--ink)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-terracotta)] disabled:opacity-50"
               >
-                {games.map((g) => (
-                  <option key={g.id} value={g.id}>
-                    {locale === "en" ? g.titleEn : g.titleEs}
-                  </option>
-                ))}
-              </select>
+                Crear código
+              </button>
             </div>
-            <div className="w-28">
-              <label className="mb-1 block text-xs font-semibold text-[var(--ink-muted)]">
-                Usos máx.
-              </label>
-              <input
-                type="number"
-                min="1"
-                value={newCodeUses}
-                onChange={(e) => setNewCodeUses(Number(e.target.value))}
-                className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] px-3 py-2 text-sm"
-              />
+
+            <div className="space-y-2 rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] p-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-semibold text-[var(--ink)]">
+                  Juegos incluidos ({newCodeGameIds.length} seleccionados — mínimo 1)
+                </p>
+                {games.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setNewCodeGameIds((prev) =>
+                        prev.length === games.length ? (games[0] ? [games[0].id] : []) : games.map((g) => g.id)
+                      )
+                    }
+                    className="text-xs font-semibold text-[var(--accent-terracotta)] hover:underline"
+                  >
+                    {newCodeGameIds.length === games.length
+                      ? "Dejar solo 1"
+                      : "Seleccionar todos"}
+                  </button>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {games.map((g) => {
+                  const active = newCodeGameIds.includes(g.id);
+                  return (
+                    <button
+                      key={g.id}
+                      type="button"
+                      onClick={() =>
+                        setNewCodeGameIds((prev) => {
+                          if (active && prev.length <= 1) return prev;
+                          return active
+                            ? prev.filter((id) => id !== g.id)
+                            : [...prev, g.id];
+                        })
+                      }
+                      className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                        active
+                          ? "border-[var(--accent-terracotta)] bg-[var(--accent-terracotta)]/10 text-[var(--ink)] shadow-2xs"
+                          : "border-[var(--border-warm)] bg-white text-[var(--ink-muted)] opacity-75 hover:opacity-100"
+                      }`}
+                    >
+                      {active && <Check className="h-3.5 w-3.5 text-[var(--accent-terracotta)]" />}
+                      <span>{locale === "en" ? g.titleEn : g.titleEs}</span>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-            <button
-              type="submit"
-              className="rounded-xl bg-[var(--ink)] px-4 py-2 text-sm font-semibold text-white hover:bg-[var(--accent-terracotta)]"
-            >
-              Crear código
-            </button>
           </form>
 
           <div className="overflow-x-auto rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)]">
@@ -1745,25 +1860,184 @@ export function AdminDashboard({
               <thead className="border-b border-[var(--border-warm)] bg-[var(--bg-linen)]/60 text-xs uppercase text-[var(--ink-muted)]">
                 <tr>
                   <th className="px-4 py-3">Código</th>
-                  <th className="px-4 py-3">Juego</th>
-                  <th className="px-4 py-3">Usos</th>
+                  <th className="px-4 py-3">Juegos incluidos</th>
+                  <th className="px-4 py-3">Usos / Disponibles</th>
+                  <th className="px-4 py-3">Usuarios</th>
+                  <th className="px-4 py-3 text-right">Acciones</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[var(--border-warm)]">
-                {codes.map((c) => (
-                  <tr key={c.id}>
-                    <td className="px-4 py-3 font-mono text-xs font-bold">{c.code}</td>
-                    <td className="px-4 py-3 text-xs">
-                      {locale === "en" ? c.game.titleEn : c.game.titleEs}
-                    </td>
-                    <td className="px-4 py-3 font-mono text-xs">
-                      {c.usedCount} / {c.maxUses}
-                    </td>
-                  </tr>
-                ))}
+                {codes.map((c) => {
+                  const includedGames =
+                    c.games && c.games.length > 0
+                      ? c.games.map((entry) => entry.game)
+                      : [c.game];
+                  const isEditing = editingCodeId === c.id;
+                  const redemptionsCount = c.redemptions?.length ?? 0;
+
+                  return (
+                    <tr key={c.id}>
+                      <td className="px-4 py-3 font-mono text-xs font-bold">{c.code}</td>
+                      <td className="px-4 py-3">
+                        <div className="flex flex-wrap gap-1.5">
+                          {includedGames.map((g) => (
+                            <span
+                              key={g.id}
+                              className="rounded-full bg-[var(--bg-linen)] px-2.5 py-0.5 text-xs font-medium text-[var(--ink)]"
+                            >
+                              {locale === "en" ? g.titleEn : g.titleEs}
+                            </span>
+                          ))}
+                        </div>
+                      </td>
+                      <td className="px-4 py-3 font-mono text-xs">
+                        {isEditing ? (
+                          <div className="flex items-center gap-2">
+                            <span>{c.usedCount} /</span>
+                            <input
+                              type="number"
+                              min={Math.max(1, c.usedCount)}
+                              value={editingCodeMaxUses}
+                              onChange={(e) =>
+                                setEditingCodeMaxUses(Number(e.target.value))
+                              }
+                              className="w-20 rounded-lg border border-[var(--border-warm)] bg-[var(--bg-paper)] px-2 py-1 text-xs"
+                            />
+                            <button
+                              type="button"
+                              disabled={savingCodeId === c.id}
+                              onClick={() => handleSaveCodeMaxUses(c)}
+                              className="rounded-lg bg-[var(--accent-forest)] px-2.5 py-1 text-[11px] font-semibold text-white hover:opacity-90 disabled:opacity-50"
+                            >
+                              Guardar
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setEditingCodeId(null)}
+                              className="rounded-lg border border-[var(--border-warm)] px-2 py-1 text-[11px] font-semibold text-[var(--ink)] hover:bg-[var(--bg-linen)]"
+                            >
+                              Cancelar
+                            </button>
+                          </div>
+                        ) : (
+                          <span>
+                            {c.usedCount} / {c.maxUses}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3">
+                        <button
+                          type="button"
+                          onClick={() => setViewingRedemptionsCode(c)}
+                          className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-warm)] bg-[var(--bg-paper)] px-2.5 py-1 text-xs font-semibold text-[var(--ink)] transition hover:bg-[var(--bg-linen)]"
+                        >
+                          <Users className="h-3.5 w-3.5 text-[var(--accent-terracotta)]" />
+                          {redemptionsCount}{" "}
+                          {redemptionsCount === 1 ? "usuario" : "usuarios"}
+                        </button>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="inline-flex gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => startEditCode(c)}
+                            className="rounded-lg border border-[var(--border-warm)] p-1.5 text-[var(--ink)] hover:bg-[var(--bg-linen)]"
+                            title="Editar usos disponibles"
+                          >
+                            <Edit3 className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={deletingCodeId === c.id}
+                            onClick={() => handleDeleteCode(c)}
+                            className="rounded-lg border border-[var(--border-warm)] p-1.5 text-red-700 hover:bg-red-50 disabled:opacity-40"
+                            title="Eliminar código"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
+
+          {viewingRedemptionsCode && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+              onClick={() => setViewingRedemptionsCode(null)}
+            >
+              <div
+                className="w-full max-w-xl rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] p-6 shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-start justify-between gap-4 border-b border-[var(--border-warm)] pb-3">
+                  <div>
+                    <h3 className="font-display text-lg font-bold text-[var(--ink)]">
+                      Usuarios que han canjeado{" "}
+                      <span className="font-mono text-[var(--accent-terracotta)]">
+                        {viewingRedemptionsCode.code}
+                      </span>
+                    </h3>
+                    <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                      Total de canjes registrados:{" "}
+                      {viewingRedemptionsCode.redemptions.length} /{" "}
+                      {viewingRedemptionsCode.maxUses}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setViewingRedemptionsCode(null)}
+                    aria-label="Cerrar listado"
+                    className="rounded-full border border-[var(--border-warm)] p-1.5 text-[var(--ink)] hover:bg-[var(--bg-linen)]"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                {viewingRedemptionsCode.redemptions.length === 0 ? (
+                  <p className="py-8 text-center text-sm text-[var(--ink-muted)]">
+                    Ningún usuario registrado ha canjeado este código todavía.
+                  </p>
+                ) : (
+                  <div className="mt-4 max-h-80 overflow-y-auto rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)]">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-[var(--border-warm)] bg-[var(--bg-linen)]/60 uppercase text-[var(--ink-muted)]">
+                        <tr>
+                          <th className="px-3 py-2">Usuario</th>
+                          <th className="px-3 py-2">Email</th>
+                          <th className="px-3 py-2">Fecha de canje</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--border-warm)]">
+                        {viewingRedemptionsCode.redemptions.map((r) => (
+                          <tr key={r.id}>
+                            <td className="px-3 py-2 font-semibold text-[var(--ink)]">
+                              {r.user.name || "Sin nombre"}
+                            </td>
+                            <td className="px-3 py-2 font-mono text-[var(--ink-muted)]">
+                              {r.user.email}
+                            </td>
+                            <td className="px-3 py-2 text-[var(--ink-muted)]">
+                              {new Date(r.createdAt).toLocaleString(
+                                locale === "en" ? "en-US" : "es-ES",
+                                {
+                                  dateStyle: "medium",
+                                  timeStyle: "short",
+                                }
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       )}
       {/* Hero Banner Tab */}
