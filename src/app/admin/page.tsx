@@ -20,7 +20,7 @@ export default async function AdminPage() {
 
   const r2Ready = isR2Configured();
 
-  const [games, orders, codes, heroBanners] = await Promise.all([
+  const [games, orders, codes, users, heroBanners] = await Promise.all([
     prisma.game.findMany({ orderBy: { createdAt: "desc" } }),
     prisma.order.findMany({
       orderBy: { createdAt: "desc" },
@@ -42,6 +42,42 @@ export default async function AdminPage() {
           orderBy: { createdAt: "desc" },
           include: {
             user: { select: { id: true, name: true, email: true } },
+          },
+        },
+      },
+    }),
+    prisma.user.findMany({
+      orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        role: true,
+        preferredLocale: true,
+        emailVerified: true,
+        passwordHash: true,
+        createdAt: true,
+        accounts: {
+          select: { provider: true },
+        },
+        _count: {
+          select: { orders: true },
+        },
+        library: {
+          orderBy: { createdAt: "desc" },
+          select: {
+            id: true,
+            acquiredVia: true,
+            createdAt: true,
+            game: {
+              select: {
+                id: true,
+                slug: true,
+                titleEs: true,
+                titleEn: true,
+                coverImageUrl: true,
+              },
+            },
           },
         },
       },
@@ -79,6 +115,24 @@ export default async function AdminPage() {
           id: r.id,
           createdAt: r.createdAt.toISOString(),
           user: r.user,
+        })),
+      }))}
+      users={users.map((u) => ({
+        id: u.id,
+        name: u.name,
+        email: u.email,
+        role: u.role,
+        preferredLocale: u.preferredLocale,
+        emailVerified: u.emailVerified ? u.emailVerified.toISOString() : null,
+        hasPassword: Boolean(u.passwordHash),
+        authProviders: u.accounts.map((a) => a.provider),
+        ordersCount: u._count.orders,
+        createdAt: u.createdAt.toISOString(),
+        library: u.library.map((entry) => ({
+          id: entry.id,
+          acquiredVia: entry.acquiredVia,
+          createdAt: entry.createdAt.toISOString(),
+          game: entry.game,
         })),
       }))}
       heroBanners={heroBanners}

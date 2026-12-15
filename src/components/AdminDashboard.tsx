@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowLeft,
   ArrowRight,
+  BookOpen,
   Check,
   CheckCircle2,
   Edit3,
@@ -22,6 +23,7 @@ import {
   Ticket,
   Trash2,
   Upload,
+  User as UserIcon,
   Users,
   Video,
   X,
@@ -102,6 +104,31 @@ export interface AdminCodeRecord {
     id: string;
     createdAt: string;
     user: { id: string; name: string | null; email: string };
+  }[];
+}
+
+export interface AdminUserRecord {
+  id: string;
+  name: string | null;
+  email: string;
+  role: string;
+  preferredLocale: string;
+  emailVerified: string | null;
+  hasPassword: boolean;
+  authProviders: string[];
+  ordersCount: number;
+  createdAt: string;
+  library: {
+    id: string;
+    acquiredVia: string;
+    createdAt: string;
+    game: {
+      id: string;
+      slug: string;
+      titleEs: string;
+      titleEn: string;
+      coverImageUrl: string;
+    };
   }[];
 }
 
@@ -268,6 +295,7 @@ export function AdminDashboard({
   games,
   orders,
   codes,
+  users,
   heroBanners,
   r2Ready,
 }: {
@@ -276,11 +304,19 @@ export function AdminDashboard({
   games: AdminGameRecord[];
   orders: AdminOrderRecord[];
   codes: AdminCodeRecord[];
+  users: AdminUserRecord[];
   heroBanners: HeroBannerItem[];
   r2Ready: boolean;
 }) {
   const router = useRouter();
-  const [tab, setTab] = useState<"games" | "orders" | "codes" | "banner">("games");
+  const [tab, setTab] = useState<"games" | "orders" | "codes" | "users" | "banner">("games");
+  const [userSearch, setUserSearch] = useState("");
+  const [viewingUserDetails, setViewingUserDetails] = useState<AdminUserRecord | null>(
+    null
+  );
+  const [viewingUserGames, setViewingUserGames] = useState<AdminUserRecord | null>(
+    null
+  );
   const [banners, setBanners] = useState<HeroBannerItem[]>(heroBanners);
   const [bannerBusy, setBannerBusy] = useState(false);
   const [draggedBannerKey, setDraggedBannerKey] = useState<string | null>(null);
@@ -330,6 +366,21 @@ export function AdminDashboard({
     () => codes.find((c) => c.id === viewingRedemptionsCodeId) ?? null,
     [codes, viewingRedemptionsCodeId]
   );
+
+  useEffect(() => {
+    if (!viewingRedemptionsCodeId && !viewingUserDetails && !viewingUserGames) {
+      return;
+    }
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setViewingRedemptionsCodeId(null);
+        setViewingUserDetails(null);
+        setViewingUserGames(null);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [viewingRedemptionsCodeId, viewingUserDetails, viewingUserGames]);
 
   const isFormDirty = useMemo(
     () => showForm && JSON.stringify(form) !== initialFormSnapshot,
@@ -412,7 +463,7 @@ export function AdminDashboard({
     closeForm();
   }
 
-  function handleSelectTab(nextTab: "games" | "orders" | "codes" | "banner") {
+  function handleSelectTab(nextTab: "games" | "orders" | "codes" | "users" | "banner") {
     if (nextTab === tab) return;
     if (showForm) {
       if (!confirmDiscardChanges()) return;
@@ -1042,6 +1093,18 @@ export function AdminDashboard({
         >
           <Ticket className="h-4 w-4" />
           {t.admin.codesTab} ({codes.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => handleSelectTab("users")}
+          className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold ${
+            tab === "users"
+              ? "bg-[var(--ink)] text-white"
+              : "bg-[var(--bg-card)] text-[var(--ink-muted)]"
+          }`}
+        >
+          <Users className="h-4 w-4" />
+          Usuarios ({users.length})
         </button>
         <button
           type="button"
@@ -2305,6 +2368,297 @@ export function AdminDashboard({
                     </div>
                   );
                 })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Users Tab */}
+      {tab === "users" && (
+        <div className="mt-6 space-y-4">
+          <div className="relative max-w-sm">
+            <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[var(--ink-muted)]" />
+            <input
+              type="search"
+              value={userSearch}
+              onChange={(e) => setUserSearch(e.target.value)}
+              placeholder="Buscar por nombre o email..."
+              className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-card)] py-2 pr-3 pl-9 text-sm text-[var(--ink)] focus:border-[var(--accent-terracotta)] focus:outline-none"
+            />
+          </div>
+
+          <div className="overflow-x-auto rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)]">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-[var(--border-warm)] bg-[var(--bg-linen)]/60 text-xs uppercase text-[var(--ink-muted)]">
+                <tr>
+                  <th className="px-4 py-3">Usuario</th>
+                  <th className="px-4 py-3">Email</th>
+                  <th className="px-4 py-3">Rol</th>
+                  <th className="px-4 py-3">Registro</th>
+                  <th className="px-4 py-3">Juegos</th>
+                  <th className="px-4 py-3 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-warm)]">
+                {users
+                  .filter((u) => {
+                    const q = userSearch.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      (u.name ?? "").toLowerCase().includes(q) ||
+                      u.email.toLowerCase().includes(q)
+                    );
+                  })
+                  .map((u) => (
+                    <tr key={u.id}>
+                      <td className="px-4 py-3 font-semibold text-[var(--ink)]">
+                        {u.name || "Sin nombre"}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-xs text-[var(--ink-muted)]">
+                        {u.email}
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                            u.role === "ADMIN"
+                              ? "bg-[var(--accent-terracotta)]/15 text-[var(--accent-terracotta)]"
+                              : "bg-[var(--bg-linen)] text-[var(--ink)]"
+                          }`}
+                        >
+                          {u.role}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-xs text-[var(--ink-muted)]">
+                        {new Date(u.createdAt).toLocaleDateString(
+                          locale === "en" ? "en-US" : "es-ES",
+                          { dateStyle: "medium" }
+                        )}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-xs">
+                        {u.library.length}
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="inline-flex flex-wrap justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => setViewingUserDetails(u)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-warm)] bg-[var(--bg-paper)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ink)] transition hover:bg-[var(--bg-linen)]"
+                            title="Ver datos del usuario"
+                          >
+                            <UserIcon className="h-3.5 w-3.5 text-[var(--accent-terracotta)]" />
+                            <span>Datos</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setViewingUserGames(u)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-warm)] bg-[var(--bg-paper)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ink)] transition hover:bg-[var(--bg-linen)]"
+                            title="Ver juegos en su biblioteca"
+                          >
+                            <BookOpen className="h-3.5 w-3.5 text-[var(--accent-forest)]" />
+                            <span>Juegos ({u.library.length})</span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+              </tbody>
+            </table>
+          </div>
+
+          {viewingUserDetails && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+              onClick={() => setViewingUserDetails(null)}
+            >
+              <div
+                className="w-full max-w-lg rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] p-6 shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-start justify-between gap-4 border-b border-[var(--border-warm)] pb-3">
+                  <div>
+                    <h3 className="font-display text-lg font-bold text-[var(--ink)]">
+                      Datos del usuario
+                    </h3>
+                    <p className="mt-0.5 font-mono text-xs text-[var(--ink-muted)]">
+                      {viewingUserDetails.email}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setViewingUserDetails(null)}
+                    aria-label="Cerrar datos"
+                    className="rounded-full border border-[var(--border-warm)] p-1.5 text-[var(--ink)] hover:bg-[var(--bg-linen)]"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <dl className="mt-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+                  <div className="rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] p-3">
+                    <dt className="text-[11px] font-semibold uppercase text-[var(--ink-muted)]">
+                      Nombre
+                    </dt>
+                    <dd className="mt-0.5 font-semibold text-[var(--ink)]">
+                      {viewingUserDetails.name || "Sin nombre"}
+                    </dd>
+                  </div>
+                  <div className="rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] p-3">
+                    <dt className="text-[11px] font-semibold uppercase text-[var(--ink-muted)]">
+                      Email
+                    </dt>
+                    <dd className="mt-0.5 break-all font-mono text-xs text-[var(--ink)]">
+                      {viewingUserDetails.email}
+                    </dd>
+                  </div>
+                  <div className="rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] p-3">
+                    <dt className="text-[11px] font-semibold uppercase text-[var(--ink-muted)]">
+                      Rol / Idioma
+                    </dt>
+                    <dd className="mt-0.5 text-[var(--ink)]">
+                      {viewingUserDetails.role} ·{" "}
+                      {viewingUserDetails.preferredLocale.toUpperCase()}
+                    </dd>
+                  </div>
+                  <div className="rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] p-3">
+                    <dt className="text-[11px] font-semibold uppercase text-[var(--ink-muted)]">
+                      Acceso configurado
+                    </dt>
+                    <dd className="mt-0.5 text-xs text-[var(--ink)]">
+                      {[
+                        viewingUserDetails.hasPassword ? "Contraseña" : null,
+                        ...viewingUserDetails.authProviders,
+                      ]
+                        .filter(Boolean)
+                        .join(", ") || "Email / Enlace mágico"}
+                    </dd>
+                  </div>
+                  <div className="rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] p-3">
+                    <dt className="text-[11px] font-semibold uppercase text-[var(--ink-muted)]">
+                      Fecha de registro
+                    </dt>
+                    <dd className="mt-0.5 text-xs text-[var(--ink)]">
+                      {new Date(viewingUserDetails.createdAt).toLocaleString(
+                        locale === "en" ? "en-US" : "es-ES",
+                        { dateStyle: "medium", timeStyle: "short" }
+                      )}
+                    </dd>
+                  </div>
+                  <div className="rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] p-3">
+                    <dt className="text-[11px] font-semibold uppercase text-[var(--ink-muted)]">
+                      Actividad
+                    </dt>
+                    <dd className="mt-0.5 text-xs text-[var(--ink)]">
+                      {viewingUserDetails.library.length} juegos ·{" "}
+                      {viewingUserDetails.ordersCount} pedidos
+                    </dd>
+                  </div>
+                  <div className="rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] p-3 sm:col-span-2">
+                    <dt className="text-[11px] font-semibold uppercase text-[var(--ink-muted)]">
+                      ID interno
+                    </dt>
+                    <dd className="mt-0.5 font-mono text-xs text-[var(--ink-muted)]">
+                      {viewingUserDetails.id}
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+            </div>
+          )}
+
+          {viewingUserGames && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+              onClick={() => setViewingUserGames(null)}
+            >
+              <div
+                className="w-full max-w-2xl rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] p-6 shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-start justify-between gap-4 border-b border-[var(--border-warm)] pb-3">
+                  <div>
+                    <h3 className="font-display text-lg font-bold text-[var(--ink)]">
+                      Biblioteca de {viewingUserGames.name || viewingUserGames.email}
+                    </h3>
+                    <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+                      Total: {viewingUserGames.library.length}{" "}
+                      {viewingUserGames.library.length === 1 ? "juego" : "juegos"}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setViewingUserGames(null)}
+                    aria-label="Cerrar juegos"
+                    className="rounded-full border border-[var(--border-warm)] p-1.5 text-[var(--ink)] hover:bg-[var(--bg-linen)]"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                {viewingUserGames.library.length === 0 ? (
+                  <p className="py-8 text-center text-sm text-[var(--ink-muted)]">
+                    Este usuario aún no tiene ningún juego en su biblioteca.
+                  </p>
+                ) : (
+                  <div className="mt-4 max-h-96 overflow-y-auto rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)]">
+                    <table className="w-full text-left text-xs">
+                      <thead className="border-b border-[var(--border-warm)] bg-[var(--bg-linen)]/60 uppercase text-[var(--ink-muted)]">
+                        <tr>
+                          <th className="px-3 py-2">Juego</th>
+                          <th className="px-3 py-2">Origen</th>
+                          <th className="px-3 py-2">Fecha</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-[var(--border-warm)]">
+                        {viewingUserGames.library.map((entry) => {
+                          const gameTitle =
+                            locale === "en" ? entry.game.titleEn : entry.game.titleEs;
+                          const sourceLabel =
+                            entry.acquiredVia === "PURCHASE"
+                              ? "Compra"
+                              : entry.acquiredVia === "REDEEM_CODE"
+                                ? "Código"
+                                : entry.acquiredVia === "CLAIMED_GUEST"
+                                  ? "Invitado reclamado"
+                                  : "Gratuito";
+
+                          return (
+                            <tr key={entry.id}>
+                              <td className="px-3 py-2">
+                                <div className="flex items-center gap-2.5">
+                                  <img
+                                    src={resolveMediaUrl(entry.game.coverImageUrl)}
+                                    alt={gameTitle}
+                                    className="h-9 w-9 rounded-md border border-[var(--border-warm)] object-cover"
+                                  />
+                                  <a
+                                    href={`/games/${entry.game.slug}`}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="font-semibold text-[var(--ink)] hover:text-[var(--accent-terracotta)] hover:underline"
+                                  >
+                                    {gameTitle}
+                                  </a>
+                                </div>
+                              </td>
+                              <td className="px-3 py-2">
+                                <span className="rounded-full bg-[var(--bg-linen)] px-2 py-0.5 font-medium text-[var(--ink)]">
+                                  {sourceLabel}
+                                </span>
+                              </td>
+                              <td className="px-3 py-2 text-[var(--ink-muted)]">
+                                {new Date(entry.createdAt).toLocaleDateString(
+                                  locale === "en" ? "en-US" : "es-ES",
+                                  { dateStyle: "medium" }
+                                )}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </div>
             </div>
           )}
