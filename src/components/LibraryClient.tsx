@@ -480,7 +480,7 @@ export function LibraryClient({
                             type="button"
                             disabled={claimingId === g.id}
                             onClick={() => handleClaimFree(g.id)}
-                            className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[var(--accent-forest)] px-3 py-2 text-xs font-semibold text-white hover:opacity-90 disabled:opacity-60"
+                            className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-[var(--accent-forest)] px-3 py-2 text-x font-semibold text-white hover:opacity-90 disabled:opacity-60"
                           >
                             <Sparkles className="h-3.5 w-3.5" />
                             {t.game.claimFree}
@@ -490,7 +490,7 @@ export function LibraryClient({
                             type="button"
                             disabled={inCart}
                             onClick={() => addItem(g)}
-                            className={`flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
+                            className={`flex w-full items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-x font-semibold transition ${
                               inCart
                                 ? "border border-[var(--border-warm)] bg-[var(--bg-linen)] text-[var(--ink-muted)]"
                                 : "bg-[var(--accent-terracotta)] text-white hover:bg-[var(--accent-terracotta-dark)]"

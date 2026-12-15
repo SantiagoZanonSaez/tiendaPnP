@@ -119,13 +119,15 @@ export default async function GameDetailPage({
               <h1 className="font-display text-3xl font-bold text-[var(--ink)] sm:text-4xl">
                 {title}
               </h1>
-              <DualPriceBadge
-                eurCents={game.priceCents}
-                currency={currency}
-                eurToUsdRate={eurToUsdRate}
-                locale={locale}
-                size="lg"
-              />
+              {!ownedEntry && (
+                <DualPriceBadge
+                  eurCents={game.priceCents}
+                  currency={currency}
+                  eurToUsdRate={eurToUsdRate}
+                  locale={locale}
+                  size="lg"
+                />
+              )}
             </div>
 
             <p className="mt-2 text-base text-[var(--ink-muted)]">{tagline}</p>
