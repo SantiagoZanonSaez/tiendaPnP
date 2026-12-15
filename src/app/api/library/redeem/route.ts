@@ -27,12 +27,24 @@ export async function POST(request: Request) {
         where: { code: codeStr },
         include: {
           game: {
-            select: { id: true, titleEs: true, titleEn: true },
+            select: {
+              id: true,
+              slug: true,
+              titleEs: true,
+              titleEn: true,
+              coverImageUrl: true,
+            },
           },
           games: {
             include: {
               game: {
-                select: { id: true, titleEs: true, titleEn: true },
+                select: {
+                  id: true,
+                  slug: true,
+                  titleEs: true,
+                  titleEn: true,
+                  coverImageUrl: true,
+                },
               },
             },
           },

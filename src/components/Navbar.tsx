@@ -10,6 +10,7 @@ import {
   LogOut,
   ShieldCheck,
   ShoppingBag,
+  Ticket,
   User as UserIcon,
 } from "lucide-react";
 import type { Dictionary, Locale } from "@/lib/i18n/dictionaries";
@@ -76,6 +77,14 @@ export function Navbar({ locale, currency, t, user }: NavbarProps) {
             className="hidden sm:inline-block rounded-lg px-2.5 py-1.5 text-[var(--ink-muted)] transition hover:bg-[var(--bg-linen)] hover:text-[var(--ink)]"
           >
             {t.nav.catalog}
+          </Link>
+
+          <Link
+            href="/redeem"
+            className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs sm:text-sm text-[var(--ink-muted)] transition hover:bg-[var(--bg-linen)] hover:text-[var(--ink)]"
+          >
+            <Ticket className="h-4 w-4 text-[var(--accent-terracotta)]" />
+            <span className="whitespace-nowrap">{t.nav.redeem}</span>
           </Link>
 
           {user?.role === "ADMIN" && (

@@ -14,6 +14,7 @@ export const dictionaries = {
     },
     nav: {
       catalog: "Catálogo",
+      redeem: "Canjear código",
       library: "Mi Biblioteca",
       admin: "Admin",
       cart: "Carrito",
@@ -204,6 +205,23 @@ export const dictionaries = {
       uploadFile: "Subir ZIP / PDF",
       uploadCover: "Subir portada",
     },
+    redeemPage: {
+      title: "Canjear códigos juegos Print & Play",
+      subtitle:
+        "Introduce tu código promocional, de regalo o Kickstarter para validarlo y añadir los juegos incluidos directamente a tu biblioteca.",
+      codeLabel: "Código de canje",
+      placeholder: "Ej. PNP-KICKSTARTER-2026",
+      submit: "Validar y canjear código",
+      validating: "Validando código...",
+      loginRequiredTitle: "Necesitas iniciar sesión para canjear tu código",
+      loginRequiredBody:
+        "Para acceder al canje de códigos es obligatorio estar identificado, así podremos guardar los juegos de forma permanente en tu biblioteca personal.",
+      loginButton: "Iniciar sesión",
+      registerButton: "Crear cuenta",
+      goToLibrary: "Ir a mi biblioteca",
+      addedGamesTitle: "Juegos añadidos a tu biblioteca:",
+      viewGame: "Ver ficha",
+    },
   },
   en: {
     brand: {
@@ -212,6 +230,7 @@ export const dictionaries = {
     },
     nav: {
       catalog: "Catalog",
+      redeem: "Redeem code",
       library: "My Library",
       admin: "Admin",
       cart: "Cart",
@@ -401,6 +420,23 @@ export const dictionaries = {
       saveGame: "Save game",
       uploadFile: "Upload ZIP / PDF",
       uploadCover: "Upload cover",
+    },
+    redeemPage: {
+      title: "Redeem Print & Play Game Codes",
+      subtitle:
+        "Enter your gift, Kickstarter, or promo code to validate it and unlock the included games directly in your library.",
+      codeLabel: "Redeem code",
+      placeholder: "e.g. PNP-KICKSTARTER-2026",
+      submit: "Validate & redeem code",
+      validating: "Validating code...",
+      loginRequiredTitle: "Sign in required to redeem a code",
+      loginRequiredBody:
+        "You must be signed in to validate a code so the unlocked games are permanently saved in your personal library.",
+      loginButton: "Sign in",
+      registerButton: "Create account",
+      goToLibrary: "Open my library",
+      addedGamesTitle: "Games added to your library:",
+      viewGame: "View game",
     },
   },
 } as const;
