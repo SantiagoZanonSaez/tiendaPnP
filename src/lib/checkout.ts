@@ -147,6 +147,32 @@ export async function prepareCheckoutOrder(
     validUserId = existingUser?.id ?? null;
   }
 
+  const buyerEmail = parsed.data.buyerEmail.toLowerCase();
+
+  // Require login before paying if the email already belongs to a registered account
+  const existingEmailOwner = await prisma.user.findFirst({
+    where: {
+      email: { equals: buyerEmail, mode: "insensitive" },
+    },
+    select: { id: true },
+  });
+
+  if (existingEmailOwner && existingEmailOwner.id !== validUserId) {
+    return {
+      kind: "error",
+      response: NextResponse.json(
+        {
+          code: "LOGIN_REQUIRED",
+          error:
+            locale === "en"
+              ? "The email entered is already registered. Sign in to complete the payment process."
+              : "El email introducido ya está registrado. Iniciar sesión para terminar el proceso de pago.",
+        },
+        { status: 409 }
+      ),
+    };
+  }
+
   const pricedGames = games.map((g) => ({
     ...g,
     priceCents: convertFromEurCents(g.priceCents, currency, eurToUsdRate),
@@ -155,7 +181,6 @@ export async function prepareCheckoutOrder(
   const buyerCountry = parsed.data.buyerCountry.trim().toUpperCase();
   const buyerAddress = parsed.data.buyerAddress?.trim() || null;
   const buyerName = parsed.data.buyerName.trim();
-  const buyerEmail = parsed.data.buyerEmail.toLowerCase();
   const guestAccessToken = generateGuestAccessToken();
   const appUrl = getAppUrl(request);
 

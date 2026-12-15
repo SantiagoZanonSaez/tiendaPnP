@@ -35,6 +35,7 @@ export function CheckoutClient({
   const [country, setCountry] = useState("");
   const [loadingProvider, setLoadingProvider] = useState<"stripe" | "paypal" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [requiresLogin, setRequiresLogin] = useState(false);
 
   const countries = useMemo(() => getSortedCountries(locale), [locale]);
   const itemsSubtotalCents = useMemo(
@@ -81,6 +82,7 @@ export function CheckoutClient({
 
     setLoadingProvider(provider);
     setError(null);
+    setRequiresLogin(false);
 
     try {
       const res = await fetch(`/api/checkout/${provider}`, {
@@ -96,8 +98,15 @@ export function CheckoutClient({
         }),
       });
 
-      const data = (await res.json()) as { url?: string; error?: string };
+      const data = (await res.json()) as {
+        url?: string;
+        error?: string;
+        code?: string;
+      };
       if (!res.ok || !data.url) {
+        if (data.code === "LOGIN_REQUIRED") {
+          setRequiresLogin(true);
+        }
         throw new Error(data.error || "Checkout error");
       }
 
@@ -227,7 +236,15 @@ export function CheckoutClient({
 
             {error && (
               <div className="mt-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-                {error}
+                <p>{error}</p>
+                {requiresLogin && (
+                  <Link
+                    href="/login?callbackUrl=/checkout"
+                    className="mt-2.5 inline-flex items-center gap-1.5 rounded-lg bg-[var(--ink)] px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-[var(--accent-terracotta)]"
+                  >
+                    {t.nav.login} →
+                  </Link>
+                )}
               </div>
             )}
 

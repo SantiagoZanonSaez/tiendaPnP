@@ -314,8 +314,14 @@ export function AdminDashboard({
   const [viewingUserDetails, setViewingUserDetails] = useState<AdminUserRecord | null>(
     null
   );
-  const [viewingUserGames, setViewingUserGames] = useState<AdminUserRecord | null>(
+  const [viewingUserGamesId, setViewingUserGamesId] = useState<string | null>(null);
+  const [deletingLibraryEntryId, setDeletingLibraryEntryId] = useState<string | null>(
     null
+  );
+
+  const viewingUserGames = useMemo(
+    () => users.find((u) => u.id === viewingUserGamesId) ?? null,
+    [users, viewingUserGamesId]
   );
   const [banners, setBanners] = useState<HeroBannerItem[]>(heroBanners);
   const [bannerBusy, setBannerBusy] = useState(false);
@@ -368,19 +374,19 @@ export function AdminDashboard({
   );
 
   useEffect(() => {
-    if (!viewingRedemptionsCodeId && !viewingUserDetails && !viewingUserGames) {
+    if (!viewingRedemptionsCodeId && !viewingUserDetails && !viewingUserGamesId) {
       return;
     }
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setViewingRedemptionsCodeId(null);
         setViewingUserDetails(null);
-        setViewingUserGames(null);
+        setViewingUserGamesId(null);
       }
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [viewingRedemptionsCodeId, viewingUserDetails, viewingUserGames]);
+  }, [viewingRedemptionsCodeId, viewingUserDetails, viewingUserGamesId]);
 
   const isFormDirty = useMemo(
     () => showForm && JSON.stringify(form) !== initialFormSnapshot,
@@ -444,6 +450,41 @@ export function AdminDashboard({
       window.removeEventListener("popstate", handlePopState, true);
     };
   }, [isFormDirty, saving]);
+
+  async function handleDeleteUserLibraryGame(
+    user: AdminUserRecord,
+    entry: AdminUserRecord["library"][number]
+  ) {
+    const gameTitle = locale === "en" ? entry.game.titleEn : entry.game.titleEs;
+    const confirmed = window.confirm(
+      `¿Seguro que quieres eliminar "${gameTitle}" de la biblioteca de ${user.email}?`
+    );
+    if (!confirmed) return;
+
+    setDeletingLibraryEntryId(entry.id);
+    setMessage(null);
+    try {
+      const res = await fetch(
+        `/api/admin/users/${user.id}/library/${entry.id}`,
+        { method: "DELETE" }
+      );
+      const data = await parseApiJson<{ error?: string }>(res);
+      if (!res.ok) {
+        throw new Error(
+          data.error || `Error al eliminar el juego (${res.status})`
+        );
+      }
+      router.refresh();
+    } catch (err) {
+      setMessage(
+        err instanceof Error
+          ? err.message
+          : "Error eliminando juego de la biblioteca"
+      );
+    } finally {
+      setDeletingLibraryEntryId(null);
+    }
+  }
 
   function confirmDiscardChanges(): boolean {
     if (!isFormDirty) return true;
@@ -2451,7 +2492,7 @@ export function AdminDashboard({
                           </button>
                           <button
                             type="button"
-                            onClick={() => setViewingUserGames(u)}
+                            onClick={() => setViewingUserGamesId(u.id)}
                             className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-warm)] bg-[var(--bg-paper)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ink)] transition hover:bg-[var(--bg-linen)]"
                             title="Ver juegos en su biblioteca"
                           >
@@ -2569,7 +2610,7 @@ export function AdminDashboard({
           {viewingUserGames && (
             <div
               className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
-              onClick={() => setViewingUserGames(null)}
+              onClick={() => setViewingUserGamesId(null)}
             >
               <div
                 className="w-full max-w-2xl rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] p-6 shadow-2xl"
@@ -2587,7 +2628,7 @@ export function AdminDashboard({
                   </div>
                   <button
                     type="button"
-                    onClick={() => setViewingUserGames(null)}
+                    onClick={() => setViewingUserGamesId(null)}
                     aria-label="Cerrar juegos"
                     className="rounded-full border border-[var(--border-warm)] p-1.5 text-[var(--ink)] hover:bg-[var(--bg-linen)]"
                   >
@@ -2607,6 +2648,7 @@ export function AdminDashboard({
                           <th className="px-3 py-2">Juego</th>
                           <th className="px-3 py-2">Origen</th>
                           <th className="px-3 py-2">Fecha</th>
+                          <th className="px-3 py-2 text-right">Acciones</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-[var(--border-warm)]">
@@ -2651,6 +2693,22 @@ export function AdminDashboard({
                                   locale === "en" ? "en-US" : "es-ES",
                                   { dateStyle: "medium" }
                                 )}
+                              </td>
+                              <td className="px-3 py-2 text-right">
+                                <button
+                                  type="button"
+                                  disabled={deletingLibraryEntryId === entry.id}
+                                  onClick={() =>
+                                    handleDeleteUserLibraryGame(
+                                      viewingUserGames,
+                                      entry
+                                    )
+                                  }
+                                  className="inline-flex items-center justify-center rounded-lg border border-[var(--border-warm)] p-1.5 text-red-700 hover:bg-red-50 disabled:opacity-40"
+                                  title="Eliminar juego de la biblioteca del usuario"
+                                >
+                                  <Trash2 className="h-3.5 w-3.5" />
+                                </button>
                               </td>
                             </tr>
                           );
