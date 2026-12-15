@@ -115,7 +115,7 @@ export function GameCard({
           {tagline}
         </p>
 
-        <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-[var(--border-warm)]/70 pt-3 text-xs text-[var(--ink-muted)]">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-[var(--border-warm)]/70 pt-3 text-xs text-[var(--ink-muted)]">
           <span className="inline-flex items-center gap-1">
             <Users className="h-3.5 w-3.5 text-[var(--accent-terracotta)]" />
             {playersLabel}
@@ -154,7 +154,7 @@ export function GameCard({
                 })
               }
               disabled={inCart}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition ${
+              className={`flex flex-1 items-center justify-center gap-1.5 rounded-xl px-3 py-2 text-s font-semibold transition ${
                 inCart
                   ? "border border-[var(--border-warm)] bg-[var(--bg-linen)] text-[var(--ink-muted)]"
                   : "bg-[var(--accent-terracotta)] text-white hover:bg-[var(--accent-terracotta-dark)]"
