@@ -2596,22 +2596,21 @@ export function AdminDashboard({
                       {viewingUserDetails.ordersCount} pedidos
                     </dd>
                   </div>
-                  {viewingUserDetails.country && (
-                    <div className="rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] p-3 sm:col-span-2">
-                      <dt className="text-[11px] font-semibold uppercase text-[var(--ink-muted)]">
-                        País
-                      </dt>
-                      <dd className="mt-0.5 text-sm font-medium text-[var(--ink)]">
-                        {getCountryLabel(viewingUserDetails.country, locale)} (
-                        {viewingUserDetails.country})
-                      </dd>
-                    </div>
-                  )}
-                  <div className="rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] p-3 sm:col-span-2">
+                  <div className="rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] p-3">
+                    <dt className="text-[11px] font-semibold uppercase text-[var(--ink-muted)]">
+                      País
+                    </dt>
+                    <dd className="mt-0.5 text-xs font-medium text-[var(--ink)]">
+                      {viewingUserDetails.country
+                        ? `${getCountryLabel(viewingUserDetails.country, locale)} (${viewingUserDetails.country})`
+                        : "—"}
+                    </dd>
+                  </div>
+                  <div className="rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] p-3">
                     <dt className="text-[11px] font-semibold uppercase text-[var(--ink-muted)]">
                       ID interno
                     </dt>
-                    <dd className="mt-0.5 font-mono text-xs text-[var(--ink-muted)]">
+                    <dd className="mt-0.5 break-all font-mono text-xs text-[var(--ink-muted)]">
                       {viewingUserDetails.id}
                     </dd>
                   </div>

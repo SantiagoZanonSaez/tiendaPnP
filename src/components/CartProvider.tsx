@@ -4,6 +4,7 @@ import React, {
   createContext,
   useCallback,
   useContext,
+  useEffect,
   useMemo,
   useState,
   useSyncExternalStore,
@@ -83,7 +84,15 @@ function subscribeCart(callback: () => void): () => void {
 
 const CartContext = createContext<CartContextValue | null>(null);
 
-export function CartProvider({ children }: { children: React.ReactNode }) {
+const EMPTY_OWNED_IDS: string[] = [];
+
+export function CartProvider({
+  children,
+  ownedGameIds = EMPTY_OWNED_IDS,
+}: {
+  children: React.ReactNode;
+  ownedGameIds?: string[];
+}) {
   const items = useSyncExternalStore(
     subscribeCart,
     readCartSnapshot,
@@ -91,13 +100,28 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   );
   const [isOpen, setIsOpen] = useState(false);
 
-  const addItem = useCallback((item: CartItem) => {
+  const ownedSet = useMemo(() => new Set(ownedGameIds), [ownedGameIds]);
+
+  useEffect(() => {
+    if (ownedSet.size === 0) return;
     const current = readCartSnapshot();
-    if (!current.some((existing) => existing.id === item.id)) {
-      writeCartSnapshot([...current, item]);
+    const filtered = current.filter((item) => !ownedSet.has(item.id));
+    if (filtered.length !== current.length) {
+      writeCartSnapshot(filtered);
     }
-    setIsOpen(true);
-  }, []);
+  }, [ownedSet]);
+
+  const addItem = useCallback(
+    (item: CartItem) => {
+      if (ownedSet.has(item.id)) return;
+      const current = readCartSnapshot();
+      if (!current.some((existing) => existing.id === item.id)) {
+        writeCartSnapshot([...current, item]);
+      }
+      setIsOpen(true);
+    },
+    [ownedSet]
+  );
 
   const removeItem = useCallback((id: string) => {
     const current = readCartSnapshot();

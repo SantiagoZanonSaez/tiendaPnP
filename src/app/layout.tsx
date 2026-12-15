@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Fraunces, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
 import { auth } from "@/auth";
+import { prisma } from "@/lib/prisma";
 import { getDictionary } from "@/lib/i18n/server";
 import { getCurrency, getEurToUsdRate } from "@/lib/currency-server";
 import { CartProvider } from "@/components/CartProvider";
@@ -45,13 +46,22 @@ export default async function RootLayout({
     auth(),
   ]);
 
+  const ownedGameIds = session?.user?.id
+    ? (
+        await prisma.libraryEntry.findMany({
+          where: { userId: session.user.id },
+          select: { gameId: true },
+        })
+      ).map((entry) => entry.gameId)
+    : [];
+
   return (
     <html
       lang={locale}
       className={`${fraunces.variable} ${plusJakarta.variable} ${jetbrainsMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
-        <CartProvider>
+        <CartProvider ownedGameIds={ownedGameIds}>
           <Navbar
             locale={locale}
             currency={currency}
