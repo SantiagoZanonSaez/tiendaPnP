@@ -3,6 +3,8 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowLeft,
+  ArrowRight,
   Check,
   CheckCircle2,
   Edit3,
@@ -10,6 +12,7 @@ import {
   EyeOff,
   FileArchive,
   FolderOpen,
+  GripVertical,
   ImagePlus,
   Languages,
   Plus,
@@ -280,6 +283,9 @@ export function AdminDashboard({
   const [tab, setTab] = useState<"games" | "orders" | "codes" | "banner">("games");
   const [banners, setBanners] = useState<HeroBannerItem[]>(heroBanners);
   const [bannerBusy, setBannerBusy] = useState(false);
+  const [draggedBannerKey, setDraggedBannerKey] = useState<string | null>(null);
+  const [dragOverBannerKey, setDragOverBannerKey] = useState<string | null>(null);
+  const [bannerOrderStatus, setBannerOrderStatus] = useState<string | null>(null);
   const [deletingOrderId, setDeletingOrderId] = useState<string | null>(null);
   const [youtubeInput, setYoutubeInput] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -910,6 +916,57 @@ export function AdminDashboard({
     } finally {
       setBannerBusy(false);
     }
+  }
+
+  async function persistBannerOrder(nextBanners: HeroBannerItem[], prevBanners: HeroBannerItem[]) {
+    setBanners(nextBanners);
+    setBannerOrderStatus("Guardando orden...");
+    setMessage(null);
+    try {
+      const res = await fetch("/api/admin/herobanner", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ keys: nextBanners.map((b) => b.key) }),
+      });
+      const data = await parseApiJson<{ error?: string; files?: HeroBannerItem[] }>(res);
+      if (!res.ok) {
+        throw new Error(data.error || "No se pudo guardar el orden");
+      }
+      if (data.files) {
+        setBanners(data.files);
+      }
+      setBannerOrderStatus("Orden guardado");
+      router.refresh();
+    } catch (err) {
+      setBanners(prevBanners);
+      setBannerOrderStatus(null);
+      setMessage(err instanceof Error ? err.message : "Error guardando orden del banner");
+    }
+  }
+
+  function handleBannerDrop(targetKey: string) {
+    const sourceKey = draggedBannerKey;
+    setDraggedBannerKey(null);
+    setDragOverBannerKey(null);
+    if (!sourceKey || sourceKey === targetKey) return;
+
+    const fromIdx = banners.findIndex((b) => b.key === sourceKey);
+    const toIdx = banners.findIndex((b) => b.key === targetKey);
+    if (fromIdx === -1 || toIdx === -1) return;
+
+    const next = [...banners];
+    const [moved] = next.splice(fromIdx, 1);
+    next.splice(toIdx, 0, moved);
+    void persistBannerOrder(next, banners);
+  }
+
+  function moveBannerByOffset(index: number, delta: -1 | 1) {
+    const targetIndex = index + delta;
+    if (targetIndex < 0 || targetIndex >= banners.length) return;
+    const next = [...banners];
+    const [moved] = next.splice(index, 1);
+    next.splice(targetIndex, 0, moved);
+    void persistBannerOrder(next, banners);
   }
 
   return (
@@ -2141,40 +2198,114 @@ export function AdminDashboard({
               No hay imágenes en <code className="font-mono">herobanner/</code> todavía. Sube la primera imagen arriba.
             </div>
           ) : (
-            <div className="grid gap-4 sm:grid-cols-2">
-              {banners.map((b) => (
-                <div
-                  key={b.key}
-                  className="overflow-hidden rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] shadow-xs"
-                >
-                  <div className="h-40 w-full bg-[var(--bg-linen)]">
-                    <img
-                      src={b.url}
-                      alt={b.name}
-                      className="h-full w-full object-cover"
-                    />
-                  </div>
-                  <div className="flex items-center justify-between gap-3 p-3.5">
-                    <div className="min-w-0">
-                      <p className="truncate font-mono text-xs font-semibold text-[var(--ink)]">
-                        {b.key}
-                      </p>
-                      <p className="font-mono text-[11px] text-[var(--ink-muted)]">
-                        {formatBytes(b.size)}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      disabled={bannerBusy}
-                      onClick={() => handleDeleteBanner(b.key)}
-                      className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50"
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--ink-muted)]">
+                <span>
+                  Arrastra y suelta las tarjetas (o usa las flechas) para elegir el orden exacto en portada.
+                </span>
+                {bannerOrderStatus && (
+                  <span className="font-semibold text-[var(--accent-forest)]">
+                    {bannerOrderStatus}
+                  </span>
+                )}
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                {banners.map((b, idx) => {
+                  const isDragged = draggedBannerKey === b.key;
+                  const isDragOver =
+                    dragOverBannerKey === b.key && draggedBannerKey !== b.key;
+
+                  return (
+                    <div
+                      key={b.key}
+                      draggable={!bannerBusy}
+                      onDragStart={() => {
+                        setDraggedBannerKey(b.key);
+                        setBannerOrderStatus(null);
+                      }}
+                      onDragOver={(e) => {
+                        e.preventDefault();
+                        if (dragOverBannerKey !== b.key) {
+                          setDragOverBannerKey(b.key);
+                        }
+                      }}
+                      onDragLeave={() => {
+                        if (dragOverBannerKey === b.key) {
+                          setDragOverBannerKey(null);
+                        }
+                      }}
+                      onDrop={(e) => {
+                        e.preventDefault();
+                        handleBannerDrop(b.key);
+                      }}
+                      onDragEnd={() => {
+                        setDraggedBannerKey(null);
+                        setDragOverBannerKey(null);
+                      }}
+                      className={`cursor-grab overflow-hidden rounded-2xl border-2 bg-[var(--bg-card)] shadow-xs transition active:cursor-grabbing ${
+                        isDragOver
+                          ? "border-[var(--accent-terracotta)] ring-2 ring-[var(--accent-terracotta)]/25"
+                          : isDragged
+                            ? "border-[var(--border-warm)] opacity-50"
+                            : "border-[var(--border-warm)]"
+                      }`}
                     >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Borrar
-                    </button>
-                  </div>
-                </div>
-              ))}
+                      <div className="relative h-40 w-full bg-[var(--bg-linen)]">
+                        <img
+                          src={b.url}
+                          alt={b.name}
+                          draggable={false}
+                          className="h-full w-full object-cover"
+                        />
+                        <span className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full bg-black/75 px-2.5 py-0.5 font-mono text-xs font-bold text-white backdrop-blur-xs">
+                          <GripVertical className="h-3.5 w-3.5 text-white/80" />
+                          #{idx + 1}
+                        </span>
+                      </div>
+                      <div className="flex items-center justify-between gap-2 p-3.5">
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-mono text-xs font-semibold text-[var(--ink)]">
+                            {b.key}
+                          </p>
+                          <p className="font-mono text-[11px] text-[var(--ink-muted)]">
+                            {formatBytes(b.size)}
+                          </p>
+                        </div>
+                        <div className="flex shrink-0 items-center gap-1.5">
+                          <button
+                            type="button"
+                            disabled={bannerBusy || idx === 0}
+                            onClick={() => moveBannerByOffset(idx, -1)}
+                            title="Mover antes"
+                            className="rounded-lg border border-[var(--border-warm)] p-1.5 text-[var(--ink)] hover:bg-[var(--bg-linen)] disabled:opacity-35"
+                          >
+                            <ArrowLeft className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={bannerBusy || idx === banners.length - 1}
+                            onClick={() => moveBannerByOffset(idx, 1)}
+                            title="Mover después"
+                            className="rounded-lg border border-[var(--border-warm)] p-1.5 text-[var(--ink)] hover:bg-[var(--bg-linen)] disabled:opacity-35"
+                          >
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            disabled={bannerBusy}
+                            onClick={() => handleDeleteBanner(b.key)}
+                            className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                            Borrar
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
         </div>

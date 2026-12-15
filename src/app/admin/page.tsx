@@ -2,12 +2,8 @@ import { redirect } from "next/navigation";
 import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getDictionary } from "@/lib/i18n/server";
-import {
-  getPublicMediaUrl,
-  isImageKey,
-  isR2Configured,
-  listR2Objects,
-} from "@/lib/r2";
+import { listOrderedHeroBanners } from "@/lib/herobanner";
+import { isR2Configured } from "@/lib/r2";
 import { AdminDashboard } from "@/components/AdminDashboard";
 
 export const dynamic = "force-dynamic";
@@ -50,18 +46,7 @@ export default async function AdminPage() {
         },
       },
     }),
-    r2Ready
-      ? listR2Objects("herobanner/")
-          .then((objs) =>
-            objs
-              .filter((o) => isImageKey(o.key))
-              .map((o) => ({
-                ...o,
-                url: getPublicMediaUrl(o.key),
-              }))
-          )
-          .catch(() => [])
-      : Promise.resolve([]),
+    r2Ready ? listOrderedHeroBanners().catch(() => []) : Promise.resolve([]),
   ]);
 
   return (

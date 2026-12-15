@@ -2,12 +2,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getDictionary } from "@/lib/i18n/server";
 import { getCurrency, getEurToUsdRate } from "@/lib/currency-server";
-import {
-  getPublicMediaUrl,
-  isImageKey,
-  isR2Configured,
-  listR2Objects,
-} from "@/lib/r2";
+import { listOrderedHeroBanners } from "@/lib/herobanner";
 import { CatalogBrowser } from "@/components/CatalogBrowser";
 import { HeroBanner, type HeroBannerSlide } from "@/components/HeroBanner";
 import type { PublicGame } from "@/components/GameCard";
@@ -15,16 +10,13 @@ import type { PublicGame } from "@/components/GameCard";
 export const dynamic = "force-dynamic";
 
 async function getHeroSlides(): Promise<HeroBannerSlide[]> {
-  if (!isR2Configured()) return [];
   try {
-    const objects = await listR2Objects("herobanner/");
-    return objects
-      .filter((obj) => isImageKey(obj.key))
-      .map((obj) => ({
-        key: obj.key,
-        url: getPublicMediaUrl(obj.key),
-        alt: obj.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " "),
-      }));
+    const objects = await listOrderedHeroBanners();
+    return objects.map((obj) => ({
+      key: obj.key,
+      url: obj.url,
+      alt: obj.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " "),
+    }));
   } catch (err) {
     console.error("Failed loading hero banner images from R2:", err);
     return [];

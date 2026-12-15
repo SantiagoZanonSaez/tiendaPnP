@@ -1,15 +1,24 @@
 import { NextResponse } from "next/server";
+import { z } from "zod";
 import { auth } from "@/auth";
+import {
+  listOrderedHeroBanners,
+  readHeroBannerOrder,
+  saveHeroBannerOrder,
+} from "@/lib/herobanner";
 import {
   deleteR2Object,
   getPublicMediaUrl,
   isImageKey,
   isR2Configured,
-  listR2Objects,
   uploadR2Object,
 } from "@/lib/r2";
 
 const MAX_BANNER_BYTES = 15 * 1024 * 1024;
+
+const reorderSchema = z.object({
+  keys: z.array(z.string().min(1)),
+});
 
 export async function GET() {
   const session = await auth();
@@ -21,14 +30,7 @@ export async function GET() {
     return NextResponse.json({ files: [], r2Ready: false });
   }
 
-  const objects = await listR2Objects("herobanner/");
-  const files = objects
-    .filter((obj) => isImageKey(obj.key))
-    .map((obj) => ({
-      ...obj,
-      url: getPublicMediaUrl(obj.key),
-    }));
-
+  const files = await listOrderedHeroBanners();
   return NextResponse.json({ files, r2Ready: true });
 }
 
@@ -79,6 +81,11 @@ export async function POST(request: Request) {
       file.type || "application/octet-stream"
     );
 
+    const existingOrder = await readHeroBannerOrder();
+    if (existingOrder.length > 0) {
+      await saveHeroBannerOrder([...existingOrder, fileKey]);
+    }
+
     return NextResponse.json(
       {
         file: {
@@ -95,6 +102,35 @@ export async function POST(request: Request) {
     console.error("Failed to upload hero banner:", error);
     return NextResponse.json(
       { error: "No se pudo subir la imagen del banner a R2." },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PUT(request: Request) {
+  const session = await auth();
+  if (!session?.user || session.user.role !== "ADMIN") {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+  }
+
+  if (!isR2Configured()) {
+    return NextResponse.json({ error: "R2 not configured" }, { status: 503 });
+  }
+
+  try {
+    const body = await request.json();
+    const parsed = reorderSchema.safeParse(body);
+    if (!parsed.success) {
+      return NextResponse.json({ error: "Orden inválido." }, { status: 400 });
+    }
+
+    await saveHeroBannerOrder(parsed.data.keys);
+    const files = await listOrderedHeroBanners();
+    return NextResponse.json({ ok: true, files });
+  } catch (error) {
+    console.error("Failed to reorder hero banners:", error);
+    return NextResponse.json(
+      { error: "No se pudo guardar el orden del banner." },
       { status: 500 }
     );
   }
@@ -119,6 +155,12 @@ export async function DELETE(request: Request) {
     }
 
     await deleteR2Object(key);
+
+    const existingOrder = await readHeroBannerOrder();
+    if (existingOrder.length > 0) {
+      await saveHeroBannerOrder(existingOrder.filter((k) => k !== key));
+    }
+
     return NextResponse.json({ deleted: true, key });
   } catch (error) {
     console.error("Failed to delete hero banner:", error);
