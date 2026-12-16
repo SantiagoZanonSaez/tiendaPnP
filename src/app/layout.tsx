@@ -10,6 +10,7 @@ import { CATEGORY_ROUTES } from "@/lib/game-categories";
 import { CartProvider } from "@/components/CartProvider";
 import { Navbar } from "@/components/Navbar";
 import { CartDrawer } from "@/components/CartDrawer";
+import { LanguageToggle } from "@/components/LanguageToggle";
 
 const fraunces = Fraunces({
   variable: "--font-serif-display",
@@ -91,6 +92,7 @@ export default async function RootLayout({
                     {t.categories[item.category]}
                   </Link>
                 ))}
+                <LanguageToggle locale={locale} />
               </div>
               <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
                 <p className="font-display font-semibold text-[var(--ink)]">

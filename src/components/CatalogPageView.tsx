@@ -124,7 +124,12 @@ export async function CatalogPageView({
 
   return (
     <div>
-      <HeroBanner slides={bannerSlides} brandName={t.brand.name} />
+      <HeroBanner
+        slides={bannerSlides}
+        brandName={t.brand.name}
+        locale={locale}
+        showLanguageToggle={!session?.user}
+      />
 
       <CatalogBrowser
         key={initialCategory ?? "ALL"}

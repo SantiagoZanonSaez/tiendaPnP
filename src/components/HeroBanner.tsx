@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import type { Locale } from "@/lib/i18n/dictionaries";
+import { LanguageToggle } from "./LanguageToggle";
 
 export interface HeroBannerSlide {
   key: string;
@@ -12,9 +14,13 @@ export interface HeroBannerSlide {
 export function HeroBanner({
   slides,
   brandName,
+  locale,
+  showLanguageToggle = false,
 }: {
   slides: HeroBannerSlide[];
   brandName: string;
+  locale: Locale;
+  showLanguageToggle?: boolean;
 }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -31,7 +37,12 @@ export function HeroBanner({
 
   if (slides.length === 0) {
     return (
-      <section className="w-full border-b border-[var(--border-warm)] bg-[var(--bg-linen)]/70">
+      <section className="relative w-full border-b border-[var(--border-warm)] bg-[var(--bg-linen)]/70">
+        {showLanguageToggle && (
+          <div className="absolute top-3 right-3 z-20 sm:top-4 sm:right-5 shadow-md rounded-full">
+            <LanguageToggle locale={locale} />
+          </div>
+        )}
         <div className="flex h-[220px] w-full items-center justify-center px-4 text-center sm:h-[300px] lg:h-[340px]">
           <p className="font-display text-2xl font-bold tracking-tight text-[var(--ink-muted)] sm:text-3xl">
             {brandName}
@@ -47,6 +58,11 @@ export function HeroBanner({
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
+      {showLanguageToggle && (
+        <div className="absolute top-3 right-3 z-20 sm:top-4 sm:right-5 shadow-md rounded-full">
+          <LanguageToggle locale={locale} />
+        </div>
+      )}
       <div className="relative h-[220px] w-full sm:h-[300px] md:h-[340px] lg:h-[380px]">
         {slides.map((slide, i) => (
           <img

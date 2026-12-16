@@ -1178,7 +1178,6 @@ export function AdminDashboard({
       }
       setReplyDraft("");
       setViewingMessageId(null);
-      setMessage(`Respuesta enviada a ${viewingMessage.email}.`);
       router.refresh();
     } catch (err) {
       setReplyError(

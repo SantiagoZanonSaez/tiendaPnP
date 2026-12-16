@@ -6,6 +6,10 @@ import { signOut } from "next-auth/react";
 import {
   BookOpen,
   ChevronDown,
+  Coins,
+  Globe,
+  LayoutGrid,
+  LogIn,
   LogOut,
   Receipt,
   ShieldCheck,
@@ -83,9 +87,10 @@ export function Navbar({ locale, currency, t, user }: NavbarProps) {
         <nav className="flex items-center gap-2 sm:gap-3 text-sm font-medium">
           <Link
             href="/"
-            className="hidden sm:inline-block rounded-lg px-2.5 py-1.5 text-[var(--ink-muted)] transition hover:bg-[var(--bg-linen)] hover:text-[var(--ink)]"
+            className="hidden sm:inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-[var(--ink-muted)] transition hover:bg-[var(--bg-linen)] hover:text-[var(--ink)]"
           >
-            {t.nav.catalog}
+            <LayoutGrid className="h-4 w-4 text-[var(--accent-terracotta)]" />
+            <span>{t.nav.catalog}</span>
           </Link>
 
           <Link
@@ -105,8 +110,6 @@ export function Navbar({ locale, currency, t, user }: NavbarProps) {
               <span className="hidden md:inline">{t.nav.admin}</span>
             </Link>
           )}
-
-          <LanguageToggle locale={locale} />
 
           <button
             type="button"
@@ -143,8 +146,8 @@ export function Navbar({ locale, currency, t, user }: NavbarProps) {
               </button>
 
               {menuOpen && (
-                <div className="absolute right-0 mt-2 w-60 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] p-2 shadow-xl">
-                  <div className="border-b border-[var(--border-warm)] px-3 py-2">
+                <div className="absolute right-0 mt-2 w-52 rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] p-1.5 shadow-xl">
+                  <div className="border-b border-[var(--border-warm)] px-2.5 py-1.5">
                     <p className="truncate text-xs font-bold text-[var(--ink)]">
                       {user.name || user.email}
                     </p>
@@ -155,40 +158,49 @@ export function Navbar({ locale, currency, t, user }: NavbarProps) {
                     )}
                   </div>
 
-                  <div className="py-1.5 space-y-1">
+                  <div className="space-y-0.5 py-1">
                     <Link
                       href="/library"
                       onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-[var(--ink)] transition hover:bg-[var(--bg-linen)]"
+                      className="flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-[var(--ink)] transition hover:bg-[var(--bg-linen)]"
                     >
-                      <BookOpen className="h-4 w-4 text-[var(--accent-forest)]" />
-                      <span>{t.nav.library}</span>
+                      <BookOpen className="h-4 w-4 shrink-0 text-[var(--accent-forest)]" />
+                      <span className="truncate">{t.nav.library}</span>
                     </Link>
 
                     <Link
                       href="/library?tab=orders"
                       onClick={() => setMenuOpen(false)}
-                      className="flex items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-[var(--ink)] transition hover:bg-[var(--bg-linen)]"
+                      className="flex items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-[var(--ink)] transition hover:bg-[var(--bg-linen)]"
                     >
-                      <Receipt className="h-4 w-4 text-[var(--accent-terracotta)]" />
-                      <span>{t.library.tabOrders}</span>
+                      <Receipt className="h-4 w-4 shrink-0 text-[var(--accent-terracotta)]" />
+                      <span className="truncate">{t.library.tabOrders}</span>
                     </Link>
 
-                    <div className="flex items-center justify-between gap-2 rounded-xl px-3 py-2">
-                      <span className="text-xs font-semibold text-[var(--ink-muted)]">
-                        {locale === "es" ? "Moneda" : "Currency"}
+                    <div className="flex items-center justify-between gap-2 rounded-xl px-2.5 py-1.5">
+                      <span className="flex items-center gap-2 text-xs font-semibold text-[var(--ink-muted)]">
+                        <Coins className="h-4 w-4 shrink-0 text-[var(--accent-brass)]" />
+                        <span>{locale === "es" ? "Moneda" : "Currency"}</span>
                       </span>
-                      <CurrencyToggle currency={currency} />
+                      <CurrencyToggle currency={currency} compact symbolOnly />
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 rounded-xl px-2.5 py-1.5">
+                      <span className="flex items-center gap-2 text-xs font-semibold text-[var(--ink-muted)]">
+                        <Globe className="h-4 w-4 shrink-0 text-[var(--accent-terracotta)]" />
+                        <span>{locale === "es" ? "Idioma" : "Language"}</span>
+                      </span>
+                      <LanguageToggle locale={locale} compact />
                     </div>
                   </div>
 
-                  <div className="border-t border-[var(--border-warm)] pt-1.5">
+                  <div className="border-t border-[var(--border-warm)] pt-1">
                     <button
                       type="button"
                       onClick={() => signOut({ callbackUrl: "/" })}
-                      className="flex w-full items-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-red-700 transition hover:bg-red-50"
+                      className="flex w-full items-center gap-2 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-50"
                     >
-                      <LogOut className="h-4 w-4" />
+                      <LogOut className="h-4 w-4 shrink-0" />
                       <span>{t.nav.logout}</span>
                     </button>
                   </div>
@@ -196,16 +208,17 @@ export function Navbar({ locale, currency, t, user }: NavbarProps) {
               )}
             </div>
           ) : (
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-col items-center gap-0.5">
               <Link
                 href="/login"
-                className="rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[var(--ink)] transition hover:bg-[var(--bg-linen)]"
+                className="inline-flex w-full items-center justify-center gap-1.5 rounded-xl bg-[var(--ink)] px-3.5 py-1 text-xs sm:text-sm font-semibold text-white transition hover:bg-[var(--accent-terracotta)]"
               >
-                {t.nav.login}
+                <LogIn className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+                <span>{t.nav.login}</span>
               </Link>
               <Link
                 href="/register"
-                className="hidden sm:inline-block rounded-xl bg-[var(--ink)] px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-[var(--accent-terracotta)]"
+                className="text-center text-[11px] font-medium leading-tight text-[var(--ink-muted)] transition hover:text-[var(--accent-terracotta)] hover:underline"
               >
                 {t.nav.register}
               </Link>
