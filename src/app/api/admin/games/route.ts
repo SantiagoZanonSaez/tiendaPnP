@@ -15,6 +15,8 @@ const gameSchema = z.object({
   slug: z.string().trim().max(120).optional().nullable(),
   published: z.boolean().default(false),
   featured: z.boolean().default(false),
+  isExpansion: z.boolean().optional().default(false),
+  baseGameId: z.string().trim().nullable().optional(),
   priceCents: z.number().int().min(0).max(500000),
   category: categoryEnum.optional(),
   categories: z.array(categoryEnum).min(1).optional(),
@@ -120,9 +122,35 @@ export async function POST(request: Request) {
       }
     }
 
+    const isExpansion = Boolean(parsed.data.isExpansion);
+    const normalizedBaseGameId = isExpansion
+      ? parsed.data.baseGameId?.trim() || null
+      : null;
+
+    if (isExpansion) {
+      if (!normalizedBaseGameId) {
+        return NextResponse.json(
+          { error: "Selecciona el juego base para esta expansión." },
+          { status: 400 }
+        );
+      }
+      const baseGame = await prisma.game.findUnique({
+        where: { id: normalizedBaseGameId },
+        select: { id: true, isExpansion: true },
+      });
+      if (!baseGame || baseGame.isExpansion) {
+        return NextResponse.json(
+          { error: "El juego base seleccionado no es válido." },
+          { status: 400 }
+        );
+      }
+    }
+
     const game = await prisma.game.create({
       data: {
         ...parsed.data,
+        isExpansion,
+        baseGameId: normalizedBaseGameId,
         author: parsed.data.author?.trim() ?? "",
         publisherId: normalizedPublisherId,
         category: normalizedCategories[0],

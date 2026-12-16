@@ -50,6 +50,8 @@ export interface AdminGameRecord {
   slug: string;
   published: boolean;
   featured: boolean;
+  isExpansion: boolean;
+  baseGameId: string | null;
   priceCents: number;
   category: keyof Dictionary["categories"];
   categories?: Array<keyof Dictionary["categories"]>;
@@ -254,6 +256,8 @@ const emptyForm = (defaultPublisherId = ""): Omit<AdminGameRecord, "id"> => ({
   slug: "",
   published: true,
   featured: false,
+  isExpansion: false,
+  baseGameId: null,
   priceCents: 500,
   category: "STRATEGY",
   categories: ["STRATEGY"],
@@ -553,6 +557,8 @@ export function AdminDashboard({
       slug: g.slug,
       published: g.published,
       featured: g.featured,
+      isExpansion: Boolean(g.isExpansion),
+      baseGameId: g.baseGameId ?? null,
       priceCents: g.priceCents,
       category: resolvedCats[0],
       categories: resolvedCats,
@@ -781,6 +787,8 @@ export function AdminDashboard({
         pageCount: Number.isFinite(form.pageCount) ? Math.max(1, Math.round(form.pageCount)) : 1,
         author: form.author.trim(),
         publisherId: form.publisherId?.trim() || null,
+        isExpansion: form.isExpansion,
+        baseGameId: form.isExpansion ? form.baseGameId?.trim() || null : null,
         fileKey: trimmedFileKey,
         fileName: derivedFileName,
       };
@@ -1837,7 +1845,7 @@ export function AdminDashboard({
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <div className="flex items-center gap-5 text-sm">
+            <div className="flex flex-wrap items-center gap-5 text-sm">
               <label className="inline-flex items-center gap-2 font-medium">
                 <input
                   type="checkbox"
@@ -1854,6 +1862,40 @@ export function AdminDashboard({
                 />
                 {t.catalog.featured}
               </label>
+              <label className="inline-flex items-center gap-2 font-medium">
+                <input
+                  type="checkbox"
+                  checked={form.isExpansion}
+                  onChange={(e) =>
+                    setForm((prev) => ({
+                      ...prev,
+                      isExpansion: e.target.checked,
+                      baseGameId: e.target.checked ? prev.baseGameId : null,
+                    }))
+                  }
+                />
+                Es expansión
+              </label>
+              {form.isExpansion && (
+                <select
+                  required
+                  value={form.baseGameId ?? ""}
+                  onChange={(e) =>
+                    setForm({ ...form, baseGameId: e.target.value || null })
+                  }
+                  aria-label="Juego base de la expansión"
+                  className="rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] px-3 py-1.5 text-sm"
+                >
+                  <option value="">Selecciona juego base...</option>
+                  {games
+                    .filter((g) => !g.isExpansion && g.id !== editingId)
+                    .map((g) => (
+                      <option key={g.id} value={g.id}>
+                        {locale === "en" ? g.titleEn : g.titleEs}
+                      </option>
+                    ))}
+                </select>
+              )}
             </div>
 
             <div className="flex items-center gap-3">

@@ -177,7 +177,7 @@ export default async function GameDetailPage({
                 {t.game.pages}
               </span>
               <p className="font-semibold text-sm text-[var(--ink)]">
-                {game.pageCount} págs · {game.paperFormat}
+                {game.pageCount}
               </p>
             </div>
             <div className="space-y-0.5">

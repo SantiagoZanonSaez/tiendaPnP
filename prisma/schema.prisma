@@ -121,6 +121,10 @@ model Game {
   slug            String          @unique
   published       Boolean         @default(false)
   featured        Boolean         @default(false)
+  isExpansion     Boolean         @default(false)
+  baseGameId      String?
+  baseGame        Game?           @relation("GameExpansions", fields: [baseGameId], references: [id], onDelete: SetNull)
+  expansions      Game[]          @relation("GameExpansions")
   priceCents      Int             @default(0)
   category        GameCategory    @default(STRATEGY)
   categories      GameCategory[]  @default([STRATEGY])
@@ -169,6 +173,7 @@ model Game {
   @@index([published, category])
   @@index([published, featured])
   @@index([publisherId])
+  @@index([baseGameId])
 }
 
 model Order {
