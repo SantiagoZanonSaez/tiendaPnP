@@ -198,20 +198,6 @@ export default async function GameDetailPage({
                 {game.minAge}+ {t.game.years}
               </p>
             </div>
-            {game.isExpansion && game.baseGame && (
-              <div className="space-y-0.5">
-                <span className="flex items-center gap-1 text-xs text-[var(--ink-muted)]">
-                  <Puzzle className="h-3.5 w-3.5 text-[var(--accent-terracotta)]" />
-                  {t.game.expansionOf}
-                </span>
-                <Link
-                  href={`/games/${game.baseGame.slug}`}
-                  className="block font-semibold text-sm text-[var(--accent-terracotta)] hover:underline"
-                >
-                  {locale === "en" ? game.baseGame.titleEn : game.baseGame.titleEs}
-                </Link>
-              </div>
-            )}
             <div className="space-y-0.5">
               <span className="flex items-center gap-1 text-xs text-[var(--ink-muted)]">
                 <Building2 className="h-3.5 w-3.5 text-[var(--accent-terracotta)]" />
@@ -230,6 +216,20 @@ export default async function GameDetailPage({
                 {game.author?.trim() || "—"}
               </p>
             </div>
+            {game.isExpansion && game.baseGame && (
+              <div className="space-y-0.5">
+                <span className="flex items-center gap-1 text-xs text-[var(--ink-muted)]">
+                  <Puzzle className="h-3.5 w-3.5 text-[var(--accent-terracotta)]" />
+                  {t.game.expansionOf}
+                </span>
+                <Link
+                  href={`/games/${game.baseGame.slug}`}
+                  className="block font-semibold text-sm text-[var(--accent-terracotta)] hover:underline"
+                >
+                  {locale === "en" ? game.baseGame.titleEn : game.baseGame.titleEs}
+                </Link>
+              </div>
+            )}
             <div className="space-y-1">
               <span className="flex items-center gap-1 text-xs text-[var(--ink-muted)]">
                 <Globe className="h-3.5 w-3.5 text-[var(--accent-terracotta)]" />

@@ -29,9 +29,9 @@ const jetbrainsMono = JetBrains_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "PnP Boardgames — Print & Play Board Games",
+  title: "Print and Play Board Games | Downloadable PnP Games – PnP Boardgames",
   description:
-    "Tienda digital de juegos de mesa Print & Play descargables en Español e Inglés.",
+    "Discover exciting Print and Play board games. Download printable board games, card games and solo games instantly. Print, build and play at home!",
 };
 
 export default async function RootLayout({
