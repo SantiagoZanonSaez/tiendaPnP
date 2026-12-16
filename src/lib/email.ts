@@ -114,6 +114,68 @@ export async function sendOrderConfirmationEmail(params: OrderEmailParams): Prom
   });
 }
 
+export async function sendPasswordResetEmail(params: {
+  to: string;
+  resetUrl: string;
+  locale: Locale;
+}): Promise<void> {
+  const isEs = params.locale === "es";
+  const subject = isEs
+    ? "Restablecer contraseña — PnP Boardgames"
+    : "Reset your password — PnP Boardgames";
+
+  const html = `
+  <div style="font-family:Georgia,'Times New Roman',serif;background:#f7f2e8;padding:32px 16px;color:#2c241d;">
+    <div style="max-width:560px;margin:0 auto;background:#fffdf9;border:1px solid #e2d8c7;border-radius:14px;padding:28px;">
+      <p style="margin:0 0 8px;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#9f4a2d;font-family:sans-serif;font-weight:700;">
+        PnP Boardgames
+      </p>
+      <h1 style="margin:0 0 12px;font-size:24px;line-height:1.25;color:#231b15;">
+        ${isEs ? "Restablece tu contraseña" : "Reset your password"}
+      </h1>
+      <p style="margin:0 0 20px;font-family:sans-serif;font-size:15px;line-height:1.55;color:#54473c;">
+        ${
+          isEs
+            ? "Hemos recibido una solicitud para cambiar la contraseña de tu cuenta. Pulsa el siguiente botón para elegir una nueva contraseña (enlace válido durante 1 hora):"
+            : "We received a request to reset your account password. Click the button below to choose a new password (valid for 1 hour):"
+        }
+      </p>
+      <div style="margin:24px 0;text-align:center;">
+        <a href="${escapeHtml(params.resetUrl)}" style="display:inline-block;background:#9f4a2d;color:#ffffff;text-decoration:none;font-family:sans-serif;font-weight:600;font-size:14px;padding:12px 24px;border-radius:8px;">
+          ${isEs ? "Elegir nueva contraseña" : "Choose a new password"}
+        </a>
+      </div>
+      <p style="margin:0;font-family:sans-serif;font-size:12px;line-height:1.5;color:#7a6b5d;">
+        ${
+          isEs
+            ? "Si no solicitaste este cambio, puedes ignorar este correo de forma segura."
+            : "If you didn't request this change, you can safely ignore this email."
+        }
+      </p>
+    </div>
+  </div>`;
+
+  const resend = getResend();
+  if (!resend) {
+    console.info("[Email dev fallback] Would send password reset email:", {
+      to: params.to,
+      resetUrl: params.resetUrl,
+    });
+    return;
+  }
+
+  const res = await resend.emails.send({
+    from: emailFrom,
+    to: params.to,
+    subject,
+    html,
+  });
+
+  if (res.error) {
+    throw new Error(res.error.message || "Failed to send password reset email");
+  }
+}
+
 function escapeHtml(text: string): string {
   return text
     .replace(/&/g, "&amp;")

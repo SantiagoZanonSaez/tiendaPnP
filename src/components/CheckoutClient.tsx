@@ -23,7 +23,12 @@ export function CheckoutClient({
   currency: Currency;
   eurToUsdRate: number;
   t: Dictionary;
-  user: { email?: string | null; name?: string | null } | null;
+  user: {
+    email?: string | null;
+    name?: string | null;
+    address?: string | null;
+    country?: string | null;
+  } | null;
   stripeReady: boolean;
   paypalReady: boolean;
 }) {
@@ -33,8 +38,8 @@ export function CheckoutClient({
   const isNameLocked = Boolean(user?.name?.trim());
   const [email, setEmail] = useState(user?.email ?? "");
   const [name, setName] = useState(user?.name ?? "");
-  const [address, setAddress] = useState("");
-  const [country, setCountry] = useState("");
+  const [address, setAddress] = useState(user?.address ?? "");
+  const [country, setCountry] = useState(user?.country ?? "");
   const [loadingProvider, setLoadingProvider] = useState<"stripe" | "paypal" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [requiresLogin, setRequiresLogin] = useState(false);
