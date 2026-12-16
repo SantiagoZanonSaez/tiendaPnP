@@ -176,6 +176,115 @@ export async function sendPasswordResetEmail(params: {
   }
 }
 
+const CONTACT_NOTIFICATION_EMAIL = "phpboardgames@gmail.com";
+
+export async function sendContactNotificationEmail(params: {
+  name: string;
+  email: string;
+  orderNumber?: string | null;
+  message: string;
+}): Promise<void> {
+  const subject = "Consulta desde pnpboardgames";
+  const orderRow = params.orderNumber?.trim()
+    ? `<p style="margin:0 0 8px;font-family:sans-serif;font-size:14px;color:#2c241d;"><strong>Nº de pedido:</strong> ${escapeHtml(params.orderNumber.trim())}</p>`
+    : "";
+
+  const html = `
+  <div style="font-family:Georgia,'Times New Roman',serif;background:#f7f2e8;padding:32px 16px;color:#2c241d;">
+    <div style="max-width:560px;margin:0 auto;background:#fffdf9;border:1px solid #e2d8c7;border-radius:14px;padding:28px;">
+      <p style="margin:0 0 8px;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#9f4a2d;font-family:sans-serif;font-weight:700;">
+        PnP Boardgames
+      </p>
+      <h1 style="margin:0 0 16px;font-size:22px;line-height:1.25;color:#231b15;">
+        Nueva consulta recibida
+      </h1>
+      <p style="margin:0 0 8px;font-family:sans-serif;font-size:14px;color:#2c241d;">
+        <strong>Nombre:</strong> ${escapeHtml(params.name)}
+      </p>
+      <p style="margin:0 0 8px;font-family:sans-serif;font-size:14px;color:#2c241d;">
+        <strong>Email:</strong> ${escapeHtml(params.email)}
+      </p>
+      ${orderRow}
+      <div style="margin-top:16px;border-top:1px solid #e6dfd3;padding-top:16px;font-family:sans-serif;font-size:14px;line-height:1.6;color:#2c241d;white-space:pre-line;">
+        ${escapeHtml(params.message)}
+      </div>
+    </div>
+  </div>`;
+
+  const resend = getResend();
+  if (!resend) {
+    console.info("[Email dev fallback] Would send contact notification:", {
+      to: CONTACT_NOTIFICATION_EMAIL,
+      subject,
+      senderName: params.name,
+      senderEmail: params.email,
+      orderNumber: params.orderNumber ?? null,
+    });
+    return;
+  }
+
+  const res = await resend.emails.send({
+    from: emailFrom,
+    to: CONTACT_NOTIFICATION_EMAIL,
+    replyTo: params.email,
+    subject,
+    html,
+  });
+
+  if (res.error) {
+    console.error("Failed sending contact notification email:", res.error);
+  }
+}
+
+export async function sendContactReplyEmail(params: {
+  to: string;
+  recipientName: string;
+  originalMessage: string;
+  replyText: string;
+}): Promise<void> {
+  const subject = "Respuesta a tu consulta — PnP Boardgames";
+
+  const html = `
+  <div style="font-family:Georgia,'Times New Roman',serif;background:#f7f2e8;padding:32px 16px;color:#2c241d;">
+    <div style="max-width:560px;margin:0 auto;background:#fffdf9;border:1px solid #e2d8c7;border-radius:14px;padding:28px;">
+      <p style="margin:0 0 8px;font-size:12px;letter-spacing:0.12em;text-transform:uppercase;color:#9f4a2d;font-family:sans-serif;font-weight:700;">
+        PnP Boardgames
+      </p>
+      <h1 style="margin:0 0 12px;font-size:22px;line-height:1.25;color:#231b15;">
+        Hola ${escapeHtml(params.recipientName)},
+      </h1>
+      <div style="margin:0 0 20px;font-family:sans-serif;font-size:15px;line-height:1.6;color:#2c241d;white-space:pre-line;">
+        ${escapeHtml(params.replyText)}
+      </div>
+      <div style="background:#f4ece0;border-radius:10px;padding:14px 16px;font-family:sans-serif;font-size:13px;line-height:1.5;color:#54473c;">
+        <p style="margin:0 0 6px;font-weight:700;">Tu mensaje original:</p>
+        <p style="margin:0;white-space:pre-line;">${escapeHtml(params.originalMessage)}</p>
+      </div>
+    </div>
+  </div>`;
+
+  const resend = getResend();
+  if (!resend) {
+    console.info("[Email dev fallback] Would send contact reply:", {
+      to: params.to,
+      subject,
+      replyText: params.replyText,
+    });
+    return;
+  }
+
+  const res = await resend.emails.send({
+    from: emailFrom,
+    to: params.to,
+    subject,
+    html,
+  });
+
+  if (res.error) {
+    throw new Error(res.error.message || "Failed to send contact reply email");
+  }
+}
+
 function escapeHtml(text: string): string {
   return text
     .replace(/&/g, "&amp;")

@@ -294,3 +294,16 @@ model DownloadLog {
 
   @@index([gameId, createdAt])
 }
+
+model ContactMessage {
+  id          String    @id @default(cuid())
+  name        String
+  email       String
+  orderNumber String?
+  message     String    @db.Text
+  replyText   String?   @db.Text
+  repliedAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([createdAt])
+}

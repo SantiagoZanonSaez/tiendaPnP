@@ -20,7 +20,7 @@ export default async function AdminPage() {
 
   const r2Ready = isR2Configured();
 
-  const [games, orders, codes, users, publishers, heroBanners] = await Promise.all([
+  const [games, orders, codes, users, publishers, heroBanners, contactMessages] = await Promise.all([
     prisma.game.findMany({ orderBy: { createdAt: "desc" } }),
     prisma.order.findMany({
       orderBy: { createdAt: "desc" },
@@ -93,6 +93,9 @@ export default async function AdminPage() {
       select: { id: true, name: true },
     }),
     r2Ready ? listOrderedHeroBanners().catch(() => []) : Promise.resolve([]),
+    prisma.contactMessage.findMany({
+      orderBy: { createdAt: "desc" },
+    }),
   ]);
 
   return (
@@ -148,6 +151,16 @@ export default async function AdminPage() {
       }))}
       publishers={publishers}
       heroBanners={heroBanners}
+      messages={contactMessages.map((m) => ({
+        id: m.id,
+        name: m.name,
+        email: m.email,
+        orderNumber: m.orderNumber,
+        message: m.message,
+        replyText: m.replyText,
+        repliedAt: m.repliedAt ? m.repliedAt.toISOString() : null,
+        createdAt: m.createdAt.toISOString(),
+      }))}
       r2Ready={r2Ready}
     />
   );

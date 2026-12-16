@@ -21,6 +21,7 @@ export const dictionaries = {
       login: "Entrar",
       register: "Crear cuenta",
       logout: "Salir",
+      contact: "Contacto",
       privacyPolicy: "Política de privacidad",
       termsOfService: "Condiciones del Servicio",
     },
@@ -242,6 +243,24 @@ export const dictionaries = {
       addedGamesTitle: "Juegos añadidos a tu biblioteca:",
       viewGame: "Ver ficha",
     },
+    contactPage: {
+      title: "Contacto",
+      subtitle:
+        "¿Tienes alguna duda sobre un juego, un pedido o tu biblioteca? Escríbenos y te responderemos lo antes posible.",
+      nameLabel: "Nombre",
+      namePlaceholder: "Tu nombre",
+      emailLabel: "Email",
+      emailPlaceholder: "tu@correo.com",
+      orderNumberLabel: "Nº de pedido (opcional)",
+      orderNumberPlaceholder: "Ej. PNP-2026-0001",
+      messageLabel: "Mensaje",
+      messagePlaceholder: "Cuéntanos en qué podemos ayudarte...",
+      submit: "Enviar consulta",
+      submitting: "Enviando...",
+      successMessage:
+        "Hemos recibido tu mensaje correctamente. Te responderemos pronto por correo electrónico.",
+      errorMessage: "No se pudo enviar tu consulta. Revisa los datos e inténtalo de nuevo.",
+    },
   },
   en: {
     brand: {
@@ -257,6 +276,7 @@ export const dictionaries = {
       login: "Sign in",
       register: "Sign up",
       logout: "Sign out",
+      contact: "Contact",
       privacyPolicy: "Privacy Policy",
       termsOfService: "Terms of Service",
     },
@@ -477,6 +497,24 @@ export const dictionaries = {
       goToLibrary: "Open my library",
       addedGamesTitle: "Games added to your library:",
       viewGame: "View game",
+    },
+    contactPage: {
+      title: "Contact",
+      subtitle:
+        "Have a question about a game, an order, or your library? Send us a message and we will get back to you shortly.",
+      nameLabel: "Name",
+      namePlaceholder: "Your name",
+      emailLabel: "Email",
+      emailPlaceholder: "you@example.com",
+      orderNumberLabel: "Order number (optional)",
+      orderNumberPlaceholder: "e.g. PNP-2026-0001",
+      messageLabel: "Message",
+      messagePlaceholder: "Tell us how we can help...",
+      submit: "Send message",
+      submitting: "Sending...",
+      successMessage:
+        "Your message has been received. We will reply by email as soon as possible.",
+      errorMessage: "Could not send your message. Please check your input and try again.",
     },
   },
 } as const;

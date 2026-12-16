@@ -160,7 +160,7 @@ export default async function GameDetailPage({
                     <Link
                       key={rel.id}
                       href={`/games/${rel.slug}`}
-                      className="group flex flex-col"
+                      className="group flex min-w-0 flex-col"
                     >
                       <div className="aspect-square overflow-hidden rounded-xl border border-[var(--border-warm)] bg-[var(--bg-linen)]">
                         <img
@@ -170,7 +170,10 @@ export default async function GameDetailPage({
                           className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.04]"
                         />
                       </div>
-                      <span className="mt-1.5 line-clamp-2 text-center text-xs font-semibold leading-snug text-[var(--ink)] transition group-hover:text-[var(--accent-terracotta)]">
+                      <span
+                        title={relTitle}
+                        className="mt-1.5 block w-full truncate text-center text-xs font-semibold leading-snug text-[var(--ink)] transition group-hover:text-[var(--accent-terracotta)]"
+                      >
                         {relTitle}
                       </span>
                     </Link>

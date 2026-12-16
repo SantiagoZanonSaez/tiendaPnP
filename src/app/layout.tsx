@@ -99,6 +99,12 @@ export default async function RootLayout({
                 <p className="text-center">{t.brand.tagline}</p>
                 <div className="flex flex-wrap items-center justify-center gap-4">
                   <Link
+                    href="/contact"
+                    className="font-medium text-[var(--ink)] underline-offset-4 transition hover:text-[var(--accent-terracotta)] hover:underline"
+                  >
+                    {t.nav.contact}
+                  </Link>
+                  <Link
                     href="/privacy-policy"
                     className="font-medium text-[var(--ink)] underline-offset-4 transition hover:text-[var(--accent-terracotta)] hover:underline"
                   >

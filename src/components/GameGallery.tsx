@@ -35,49 +35,53 @@ export function GameGallery({
   }, [lightboxOpen]);
 
   return (
-    <div className="space-y-3">
-      <div className="aspect-square overflow-hidden rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-linen)] shadow-sm">
-        {current && (
-          <button
-            type="button"
-            onClick={() => setLightboxOpen(true)}
-            aria-label={title}
-            className="group relative block h-full w-full cursor-zoom-in focus:outline-none"
-          >
-            <img
-              src={current}
-              alt={resolvedAlt}
-              className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
-            />
-            <span className="pointer-events-none absolute right-3 bottom-3 inline-flex items-center justify-center rounded-full bg-black/60 p-2 text-white opacity-0 shadow-md backdrop-blur-xs transition group-hover:opacity-100">
-              <ZoomIn className="h-4 w-4" />
-            </span>
-          </button>
-        )}
-      </div>
-
-      {uniqueImages.length > 1 && (
-        <div className="grid grid-cols-4 gap-2.5 sm:grid-cols-5">
-          {uniqueImages.map((src, idx) => (
+    <div>
+      <div className="overflow-hidden rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] shadow-sm">
+        <div className="aspect-square overflow-hidden bg-[var(--bg-linen)]">
+          {current && (
             <button
-              key={src + idx}
               type="button"
-              onClick={() => setSelected(idx)}
-              className={`aspect-square overflow-hidden rounded-xl border-2 transition ${
-                safeSelected === idx
-                  ? "border-[var(--accent-terracotta)] shadow-xs"
-                  : "border-transparent opacity-75 hover:opacity-100"
-              }`}
+              onClick={() => setLightboxOpen(true)}
+              aria-label={title}
+              className="group relative block h-full w-full cursor-zoom-in focus:outline-none"
             >
               <img
-                src={src}
-                alt={`${resolvedAlt} ${idx + 1}`}
-                className="h-full w-full object-cover"
+                src={current}
+                alt={resolvedAlt}
+                className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
               />
+              <span className="pointer-events-none absolute right-3 bottom-3 inline-flex items-center justify-center rounded-full bg-black/60 p-2 text-white opacity-0 shadow-md backdrop-blur-xs transition group-hover:opacity-100">
+                <ZoomIn className="h-4 w-4" />
+              </span>
             </button>
-          ))}
+          )}
         </div>
-      )}
+
+        {uniqueImages.length > 1 && (
+          <div className="border-t border-[var(--border-warm)] bg-[var(--bg-card)] p-1.5">
+            <div className="flex flex-nowrap gap-1.5 overflow-x-auto">
+              {uniqueImages.map((src, idx) => (
+                <button
+                  key={src + idx}
+                  type="button"
+                  onClick={() => setSelected(idx)}
+                  className={`h-16 w-16 shrink-0 overflow-hidden rounded-lg border-2 transition sm:h-20 sm:w-20 ${
+                    safeSelected === idx
+                      ? "border-[var(--accent-terracotta)] shadow-xs"
+                      : "border-transparent opacity-75 hover:opacity-100"
+                  }`}
+                >
+                  <img
+                    src={src}
+                    alt={`${resolvedAlt} ${idx + 1}`}
+                    className="h-full w-full object-cover"
+                  />
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
 
       {lightboxOpen && current && (
         <div

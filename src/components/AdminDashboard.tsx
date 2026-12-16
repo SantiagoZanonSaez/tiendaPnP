@@ -16,10 +16,12 @@ import {
   GripVertical,
   ImagePlus,
   Languages,
+  Mail,
   Plus,
   Receipt,
   RefreshCw,
   Search,
+  Send,
   Ticket,
   Trash2,
   Upload,
@@ -141,6 +143,17 @@ export interface AdminUserRecord {
 export interface AdminPublisherOption {
   id: string;
   name: string;
+}
+
+export interface AdminMessageRecord {
+  id: string;
+  name: string;
+  email: string;
+  orderNumber: string | null;
+  message: string;
+  replyText: string | null;
+  repliedAt: string | null;
+  createdAt: string;
 }
 
 export interface HeroBannerItem {
@@ -313,6 +326,7 @@ export function AdminDashboard({
   users,
   publishers,
   heroBanners,
+  messages,
   r2Ready,
 }: {
   locale: Locale;
@@ -323,6 +337,7 @@ export function AdminDashboard({
   users: AdminUserRecord[];
   publishers: AdminPublisherOption[];
   heroBanners: HeroBannerItem[];
+  messages: AdminMessageRecord[];
   r2Ready: boolean;
 }) {
   const defaultPublisherId = useMemo(
@@ -333,7 +348,18 @@ export function AdminDashboard({
     [publishers]
   );
   const router = useRouter();
-  const [tab, setTab] = useState<"games" | "orders" | "codes" | "users" | "banner">("games");
+  const [tab, setTab] = useState<
+    "games" | "orders" | "codes" | "users" | "messages" | "banner"
+  >("games");
+  const [viewingMessageId, setViewingMessageId] = useState<string | null>(null);
+  const [replyDraft, setReplyDraft] = useState("");
+  const [sendingReply, setSendingReply] = useState(false);
+  const [replyError, setReplyError] = useState<string | null>(null);
+  const [deletingMessageId, setDeletingMessageId] = useState<string | null>(null);
+  const viewingMessage = useMemo(
+    () => messages.find((m) => m.id === viewingMessageId) ?? null,
+    [messages, viewingMessageId]
+  );
   const [userSearch, setUserSearch] = useState("");
   const [viewingUserDetails, setViewingUserDetails] = useState<AdminUserRecord | null>(
     null
@@ -530,7 +556,9 @@ export function AdminDashboard({
     closeForm();
   }
 
-  function handleSelectTab(nextTab: "games" | "orders" | "codes" | "users" | "banner") {
+  function handleSelectTab(
+    nextTab: "games" | "orders" | "codes" | "users" | "messages" | "banner"
+  ) {
     if (nextTab === tab) return;
     if (showForm) {
       if (!confirmDiscardChanges()) return;
@@ -1095,6 +1123,72 @@ export function AdminDashboard({
     void persistBannerOrder(next, banners);
   }
 
+  function openMessageModal(m: AdminMessageRecord) {
+    setViewingMessageId(m.id);
+    setReplyDraft("");
+    setReplyError(null);
+  }
+
+  async function handleDeleteContactMessage(m: AdminMessageRecord) {
+    const confirmed = window.confirm(
+      `¿Eliminar el mensaje de ${m.name} (${m.email})?`
+    );
+    if (!confirmed) return;
+
+    setDeletingMessageId(m.id);
+    setMessage(null);
+    try {
+      const res = await fetch(`/api/admin/messages/${m.id}`, {
+        method: "DELETE",
+      });
+      const data = await parseApiJson<{ error?: string }>(res);
+      if (!res.ok) {
+        throw new Error(data.error || "No se pudo eliminar el mensaje.");
+      }
+      if (viewingMessageId === m.id) {
+        setViewingMessageId(null);
+      }
+      router.refresh();
+    } catch (err) {
+      setMessage(
+        err instanceof Error ? err.message : "Error eliminando el mensaje"
+      );
+    } finally {
+      setDeletingMessageId(null);
+    }
+  }
+
+  async function handleSendMessageReply(e: React.FormEvent) {
+    e.preventDefault();
+    if (!viewingMessage) return;
+    const trimmed = replyDraft.trim();
+    if (!trimmed) return;
+
+    setSendingReply(true);
+    setReplyError(null);
+    try {
+      const res = await fetch(`/api/admin/messages/${viewingMessage.id}/reply`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ replyText: trimmed }),
+      });
+      const data = await parseApiJson<{ error?: string }>(res);
+      if (!res.ok) {
+        throw new Error(data.error || "No se pudo enviar la respuesta.");
+      }
+      setReplyDraft("");
+      setViewingMessageId(null);
+      setMessage(`Respuesta enviada a ${viewingMessage.email}.`);
+      router.refresh();
+    } catch (err) {
+      setReplyError(
+        err instanceof Error ? err.message : "No se pudo enviar la respuesta."
+      );
+    } finally {
+      setSendingReply(false);
+    }
+  }
+
   return (
     <div className="mx-auto max-w-6xl px-4 py-10">
       <div className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
@@ -1180,6 +1274,18 @@ export function AdminDashboard({
         >
           <Users className="h-4 w-4" />
           Usuarios ({users.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => handleSelectTab("messages")}
+          className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-semibold ${
+            tab === "messages"
+              ? "bg-[var(--ink)] text-white"
+              : "bg-[var(--bg-card)] text-[var(--ink-muted)]"
+          }`}
+        >
+          <Mail className="h-4 w-4" />
+          Mensajes ({messages.length})
         </button>
         <button
           type="button"
@@ -2829,6 +2935,210 @@ export function AdminDashboard({
                     </table>
                   </div>
                 )}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Messages Tab */}
+      {tab === "messages" && (
+        <div className="mt-6 space-y-4">
+          <div className="overflow-x-auto rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)]">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-[var(--border-warm)] bg-[var(--bg-linen)]/60 text-xs uppercase text-[var(--ink-muted)]">
+                <tr>
+                  <th className="px-4 py-3">Fecha</th>
+                  <th className="px-4 py-3">Nombre</th>
+                  <th className="px-4 py-3">Email</th>
+                  <th className="px-4 py-3">Nº Pedido</th>
+                  <th className="px-4 py-3">Mensaje</th>
+                  <th className="px-4 py-3">Estado</th>
+                  <th className="px-4 py-3 text-right">Acciones</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[var(--border-warm)]">
+                {messages.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={7}
+                      className="px-4 py-8 text-center text-sm text-[var(--ink-muted)]"
+                    >
+                      No hay mensajes recibidos.
+                    </td>
+                  </tr>
+                ) : (
+                  messages.map((m) => (
+                    <tr key={m.id}>
+                      <td className="px-4 py-3 text-xs text-[var(--ink-muted)] whitespace-nowrap">
+                        {new Date(m.createdAt).toLocaleString(
+                          locale === "en" ? "en-US" : "es-ES",
+                          { dateStyle: "short", timeStyle: "short" }
+                        )}
+                      </td>
+                      <td className="px-4 py-3 font-semibold text-[var(--ink)]">
+                        {m.name}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-xs text-[var(--ink-muted)]">
+                        {m.email}
+                      </td>
+                      <td className="px-4 py-3 font-mono text-xs text-[var(--ink-muted)]">
+                        {m.orderNumber || "—"}
+                      </td>
+                      <td className="max-w-xs px-4 py-3 text-xs text-[var(--ink-muted)]">
+                        <span className="line-clamp-2">{m.message}</span>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span
+                          className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${
+                            m.repliedAt
+                              ? "bg-[var(--accent-forest)]/15 text-[var(--accent-forest)]"
+                              : "bg-amber-100 text-amber-800"
+                          }`}
+                        >
+                          {m.repliedAt ? "Respondido" : "Pendiente"}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="inline-flex justify-end gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => openMessageModal(m)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-warm)] bg-[var(--bg-paper)] px-2.5 py-1.5 text-xs font-semibold text-[var(--ink)] transition hover:bg-[var(--bg-linen)]"
+                            title="Ver y responder mensaje"
+                          >
+                            <Eye className="h-3.5 w-3.5 text-[var(--accent-terracotta)]" />
+                            <span>Ver</span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={deletingMessageId === m.id}
+                            onClick={() => handleDeleteContactMessage(m)}
+                            className="inline-flex items-center justify-center rounded-lg border border-[var(--border-warm)] p-1.5 text-red-700 hover:bg-red-50 disabled:opacity-40"
+                            title="Eliminar mensaje"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          {viewingMessage && (
+            <div
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+              onClick={() => setViewingMessageId(null)}
+            >
+              <div
+                className="flex max-h-[88vh] w-full max-w-xl flex-col rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] p-6 shadow-2xl"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-start justify-between gap-4 border-b border-[var(--border-warm)] pb-3">
+                  <div>
+                    <h3 className="font-display text-lg font-bold text-[var(--ink)]">
+                      Mensaje de {viewingMessage.name}
+                    </h3>
+                    <p className="mt-0.5 font-mono text-xs text-[var(--ink-muted)]">
+                      {viewingMessage.email}
+                      {viewingMessage.orderNumber
+                        ? ` · Pedido: ${viewingMessage.orderNumber}`
+                        : ""}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setViewingMessageId(null)}
+                    className="rounded-lg p-1.5 text-[var(--ink-muted)] hover:bg-[var(--bg-paper)]"
+                    aria-label="Cerrar"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <div className="mt-4 space-y-4 overflow-y-auto pr-1">
+                  <div className="rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] p-4">
+                    <div className="mb-1.5 flex items-center justify-between text-[11px] uppercase tracking-wider text-[var(--ink-muted)]">
+                      <span>Consulta recibida</span>
+                      <span>
+                        {new Date(viewingMessage.createdAt).toLocaleString(
+                          locale === "en" ? "en-US" : "es-ES",
+                          { dateStyle: "medium", timeStyle: "short" }
+                        )}
+                      </span>
+                    </div>
+                    <p className="whitespace-pre-line text-sm leading-relaxed text-[var(--ink)]">
+                      {viewingMessage.message}
+                    </p>
+                  </div>
+
+                  {viewingMessage.replyText && viewingMessage.repliedAt && (
+                    <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-3.5 text-xs text-emerald-950">
+                      <p className="mb-1 font-semibold">
+                        Última respuesta enviada (
+                        {new Date(viewingMessage.repliedAt).toLocaleString(
+                          locale === "en" ? "en-US" : "es-ES",
+                          { dateStyle: "short", timeStyle: "short" }
+                        )}
+                        ):
+                      </p>
+                      <p className="whitespace-pre-line">{viewingMessage.replyText}</p>
+                    </div>
+                  )}
+
+                  <form onSubmit={handleSendMessageReply} className="space-y-3">
+                    {replyError && (
+                      <div className="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-800">
+                        {replyError}
+                      </div>
+                    )}
+
+                    <div>
+                      <div className="mb-1.5 flex items-center justify-between gap-2">
+                        <label
+                          htmlFor="admin-reply-textarea"
+                          className="text-xs font-semibold text-[var(--ink)]"
+                        >
+                          Responder a {viewingMessage.email}
+                        </label>
+                        <span className="font-mono text-[11px] text-[var(--ink-muted)]">
+                          {replyDraft.length}/1000
+                        </span>
+                      </div>
+                      <textarea
+                        id="admin-reply-textarea"
+                        required
+                        maxLength={1000}
+                        rows={5}
+                        value={replyDraft}
+                        onChange={(e) => setReplyDraft(e.target.value)}
+                        placeholder="Escribe tu respuesta (máximo 1000 caracteres)..."
+                        className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] px-3 py-2 text-sm text-[var(--ink)] focus:border-[var(--accent-terracotta)] focus:outline-none"
+                      />
+                    </div>
+
+                    <div className="flex justify-end gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() => setViewingMessageId(null)}
+                        className="rounded-xl border border-[var(--border-warm)] px-4 py-2 text-xs font-semibold text-[var(--ink)] hover:bg-[var(--bg-linen)]"
+                      >
+                        Cancelar
+                      </button>
+                      <button
+                        type="submit"
+                        disabled={sendingReply || !replyDraft.trim()}
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-[var(--accent-terracotta)] px-4 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-[var(--accent-terracotta-dark)] disabled:opacity-50"
+                      >
+                        <Send className="h-3.5 w-3.5" />
+                        {sendingReply ? "Enviando..." : "Enviar"}
+                      </button>
+                    </div>
+                  </form>
+                </div>
               </div>
             </div>
           )}
