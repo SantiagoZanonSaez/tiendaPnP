@@ -17,6 +17,14 @@ const pool = new Pool({ connectionString });
 const prisma = new PrismaClient({ adapter: new PrismaPg(pool) });
 
 async function main() {
+  await prisma.publisher.upsert({
+    where: { name: "Titan Boardgames" },
+    update: {},
+    create: {
+      name: "Titan Boardgames",
+    },
+  });
+
   const adminPasswordHash = await bcrypt.hash("admin1234", 12);
   const playerPasswordHash = await bcrypt.hash("player1234", 12);
 

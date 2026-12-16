@@ -109,6 +109,13 @@ model VerificationToken {
   @@id([identifier, token])
 }
 
+model Publisher {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  games     Game[]
+  createdAt DateTime @default(now())
+}
+
 model Game {
   id              String          @id @default(cuid())
   slug            String          @unique
@@ -125,6 +132,9 @@ model Game {
   craftDifficulty CraftDifficulty @default(EASY)
   pageCount       Int             @default(12)
   paperFormat     String          @default("A4 / US Letter")
+  author          String          @default("")
+  publisherId     String?
+  publisher       Publisher?      @relation(fields: [publisherId], references: [id], onDelete: SetNull)
 
   titleEs       String
   titleEn       String
@@ -158,6 +168,7 @@ model Game {
 
   @@index([published, category])
   @@index([published, featured])
+  @@index([publisherId])
 }
 
 model Order {

@@ -2,10 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   ArrowLeft,
+  Building2,
   Clock,
   FileText,
   Globe,
   Layers,
+  PenTool,
   Scissors,
   Users,
 } from "lucide-react";
@@ -43,6 +45,9 @@ export default async function GameDetailPage({
 
   const game = await prisma.game.findUnique({
     where: { slug },
+    include: {
+      publisher: { select: { name: true } },
+    },
   });
 
   if (!game || (!game.published && session?.user?.role !== "ADMIN")) {
@@ -176,6 +181,24 @@ export default async function GameDetailPage({
               </span>
               <p className="font-semibold text-sm text-[var(--ink)]">
                 {game.minAge}+ {t.game.years}
+              </p>
+            </div>
+            <div className="space-y-0.5">
+              <span className="flex items-center gap-1 text-xs text-[var(--ink-muted)]">
+                <Building2 className="h-3.5 w-3.5 text-[var(--accent-terracotta)]" />
+                {t.game.publisher}
+              </span>
+              <p className="font-semibold text-sm text-[var(--ink)]">
+                {game.publisher?.name || "—"}
+              </p>
+            </div>
+            <div className="space-y-0.5">
+              <span className="flex items-center gap-1 text-xs text-[var(--ink-muted)]">
+                <PenTool className="h-3.5 w-3.5 text-[var(--accent-terracotta)]" />
+                {t.game.author}
+              </span>
+              <p className="font-semibold text-sm text-[var(--ink)]">
+                {game.author?.trim() || "—"}
               </p>
             </div>
             <div className="space-y-1">

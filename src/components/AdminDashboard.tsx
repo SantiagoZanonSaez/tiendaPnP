@@ -61,6 +61,8 @@ export interface AdminGameRecord {
   craftDifficulty: keyof Dictionary["difficulty"];
   pageCount: number;
   paperFormat: string;
+  author: string;
+  publisherId: string | null;
   titleEs: string;
   titleEn: string;
   taglineEs: string;
@@ -132,6 +134,11 @@ export interface AdminUserRecord {
       coverImageUrl: string;
     };
   }[];
+}
+
+export interface AdminPublisherOption {
+  id: string;
+  name: string;
 }
 
 export interface HeroBannerItem {
@@ -243,7 +250,7 @@ function R2FolderPicker({
   );
 }
 
-const emptyForm = (): Omit<AdminGameRecord, "id"> => ({
+const emptyForm = (defaultPublisherId = ""): Omit<AdminGameRecord, "id"> => ({
   slug: "",
   published: true,
   featured: false,
@@ -258,6 +265,8 @@ const emptyForm = (): Omit<AdminGameRecord, "id"> => ({
   craftDifficulty: "EASY",
   pageCount: 5,
   paperFormat: "A4 / US Letter",
+  author: "",
+  publisherId: defaultPublisherId || null,
   titleEs: "",
   titleEn: "",
   taglineEs: "",
@@ -298,6 +307,7 @@ export function AdminDashboard({
   orders,
   codes,
   users,
+  publishers,
   heroBanners,
   r2Ready,
 }: {
@@ -307,9 +317,17 @@ export function AdminDashboard({
   orders: AdminOrderRecord[];
   codes: AdminCodeRecord[];
   users: AdminUserRecord[];
+  publishers: AdminPublisherOption[];
   heroBanners: HeroBannerItem[];
   r2Ready: boolean;
 }) {
+  const defaultPublisherId = useMemo(
+    () =>
+      publishers.find((p) => p.name === "Titan Boardgames")?.id ??
+      publishers[0]?.id ??
+      "",
+    [publishers]
+  );
   const router = useRouter();
   const [tab, setTab] = useState<"games" | "orders" | "codes" | "users" | "banner">("games");
   const [userSearch, setUserSearch] = useState("");
@@ -334,9 +352,11 @@ export function AdminDashboard({
   const [youtubeInput, setYoutubeInput] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState<Omit<AdminGameRecord, "id">>(emptyForm);
+  const [form, setForm] = useState<Omit<AdminGameRecord, "id">>(() =>
+    emptyForm(defaultPublisherId)
+  );
   const [initialFormSnapshot, setInitialFormSnapshot] = useState<string>(() =>
-    JSON.stringify(emptyForm())
+    JSON.stringify(emptyForm(defaultPublisherId))
   );
   const [saving, setSaving] = useState(false);
   const [translating, setTranslating] = useState(false);
@@ -516,7 +536,7 @@ export function AdminDashboard({
   }
 
   function startNew() {
-    const fresh = emptyForm();
+    const fresh = emptyForm(defaultPublisherId);
     setEditingId(null);
     setForm(fresh);
     setInitialFormSnapshot(JSON.stringify(fresh));
@@ -544,6 +564,8 @@ export function AdminDashboard({
       craftDifficulty: g.craftDifficulty,
       pageCount: g.pageCount,
       paperFormat: g.paperFormat,
+      author: g.author ?? "",
+      publisherId: g.publisherId ?? null,
       titleEs: g.titleEs,
       titleEn: g.titleEn,
       taglineEs: g.taglineEs,
@@ -757,6 +779,8 @@ export function AdminDashboard({
         playTimeMax: Number.isFinite(form.playTimeMax) ? Math.max(1, Math.round(form.playTimeMax)) : 30,
         minAge: Number.isFinite(form.minAge) ? Math.max(3, Math.round(form.minAge)) : 10,
         pageCount: Number.isFinite(form.pageCount) ? Math.max(1, Math.round(form.pageCount)) : 1,
+        author: form.author.trim(),
+        publisherId: form.publisherId?.trim() || null,
         fileKey: trimmedFileKey,
         fileName: derivedFileName,
       };
@@ -1277,7 +1301,7 @@ export function AdminDashboard({
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-4">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
             <div>
               <label className="mb-1 block text-xs font-semibold text-[var(--ink-muted)]">
                 Texto URL para SEO
@@ -1309,16 +1333,37 @@ export function AdminDashboard({
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-[var(--ink-muted)]">
-                Edad mínima (años)
+                Autor
               </label>
               <input
-                type="number"
-                min="3"
-                max="21"
-                value={form.minAge}
-                onChange={(e) => setForm({ ...form, minAge: Number(e.target.value) })}
+                type="text"
+                value={form.author}
+                onChange={(e) => setForm({ ...form, author: e.target.value })}
+                placeholder="Nombre del autor"
                 className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] px-3 py-2 text-sm"
               />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[var(--ink-muted)]">
+                Editorial
+              </label>
+              <select
+                value={form.publisherId ?? ""}
+                onChange={(e) =>
+                  setForm({
+                    ...form,
+                    publisherId: e.target.value || null,
+                  })
+                }
+                className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] px-3 py-2 text-sm"
+              >
+                <option value="">— Sin editorial —</option>
+                {publishers.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.name}
+                  </option>
+                ))}
+              </select>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-[var(--ink-muted)]">
@@ -1341,7 +1386,7 @@ export function AdminDashboard({
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-5">
+          <div className="grid gap-4 sm:grid-cols-3 lg:grid-cols-6">
             <div>
               <label className="mb-1 block text-xs font-semibold text-[var(--ink-muted)]">
                 Min Jug.
@@ -1363,6 +1408,19 @@ export function AdminDashboard({
                 min="1"
                 value={form.maxPlayers}
                 onChange={(e) => setForm({ ...form, maxPlayers: Number(e.target.value) })}
+                className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] px-3 py-2 text-sm"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-semibold text-[var(--ink-muted)]">
+                Edad mínima (años)
+              </label>
+              <input
+                type="number"
+                min="3"
+                max="21"
+                value={form.minAge}
+                onChange={(e) => setForm({ ...form, minAge: Number(e.target.value) })}
                 className="w-full rounded-xl border border-[var(--border-warm)] bg-[var(--bg-paper)] px-3 py-2 text-sm"
               />
             </div>

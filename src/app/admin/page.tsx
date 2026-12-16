@@ -20,7 +20,7 @@ export default async function AdminPage() {
 
   const r2Ready = isR2Configured();
 
-  const [games, orders, codes, users, heroBanners] = await Promise.all([
+  const [games, orders, codes, users, publishers, heroBanners] = await Promise.all([
     prisma.game.findMany({ orderBy: { createdAt: "desc" } }),
     prisma.order.findMany({
       orderBy: { createdAt: "desc" },
@@ -88,6 +88,10 @@ export default async function AdminPage() {
         },
       },
     }),
+    prisma.publisher.findMany({
+      orderBy: { name: "asc" },
+      select: { id: true, name: true },
+    }),
     r2Ready ? listOrderedHeroBanners().catch(() => []) : Promise.resolve([]),
   ]);
 
@@ -142,6 +146,7 @@ export default async function AdminPage() {
           game: entry.game,
         })),
       }))}
+      publishers={publishers}
       heroBanners={heroBanners}
       r2Ready={r2Ready}
     />

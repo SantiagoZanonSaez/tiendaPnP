@@ -26,6 +26,8 @@ const gameSchema = z.object({
   craftDifficulty: z.enum(["EASY", "MEDIUM", "HARD"]),
   pageCount: z.number().int().min(1).max(1000),
   paperFormat: z.string().trim().min(1).max(80),
+  author: z.string().trim().max(140).optional().default(""),
+  publisherId: z.string().trim().nullable().optional(),
   titleEs: z.string().trim().min(1).max(140),
   titleEn: z.string().trim().min(1).max(140),
   taglineEs: z.string().trim().min(1).max(400),
@@ -104,9 +106,25 @@ export async function POST(request: Request) {
       parsed.data.category ?? "STRATEGY"
     );
 
+    const normalizedPublisherId = parsed.data.publisherId?.trim() || null;
+    if (normalizedPublisherId) {
+      const publisherExists = await prisma.publisher.findUnique({
+        where: { id: normalizedPublisherId },
+        select: { id: true },
+      });
+      if (!publisherExists) {
+        return NextResponse.json(
+          { error: "La editorial seleccionada no existe." },
+          { status: 400 }
+        );
+      }
+    }
+
     const game = await prisma.game.create({
       data: {
         ...parsed.data,
+        author: parsed.data.author?.trim() ?? "",
+        publisherId: normalizedPublisherId,
         category: normalizedCategories[0],
         categories: normalizedCategories,
         slug,

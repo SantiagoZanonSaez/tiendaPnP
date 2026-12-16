@@ -25,6 +25,8 @@ const updateSchema = z.object({
   craftDifficulty: z.enum(["EASY", "MEDIUM", "HARD"]).optional(),
   pageCount: z.number().int().min(1).max(1000).optional(),
   paperFormat: z.string().trim().min(1).max(80).optional(),
+  author: z.string().trim().max(140).optional(),
+  publisherId: z.string().trim().nullable().optional(),
   titleEs: z.string().trim().min(1).max(140).optional(),
   titleEn: z.string().trim().min(1).max(140).optional(),
   taglineEs: z.string().trim().min(1).max(400).optional(),
@@ -87,10 +89,34 @@ export async function PATCH(
             }
           : {};
 
+    const normalizedPublisherId =
+      parsed.data.publisherId !== undefined
+        ? parsed.data.publisherId?.trim() || null
+        : undefined;
+
+    if (normalizedPublisherId) {
+      const publisherExists = await prisma.publisher.findUnique({
+        where: { id: normalizedPublisherId },
+        select: { id: true },
+      });
+      if (!publisherExists) {
+        return NextResponse.json(
+          { error: "La editorial seleccionada no existe." },
+          { status: 400 }
+        );
+      }
+    }
+
     const updated = await prisma.game.update({
       where: { id },
       data: {
         ...parsed.data,
+        ...(parsed.data.author !== undefined
+          ? { author: parsed.data.author.trim() }
+          : {}),
+        ...(normalizedPublisherId !== undefined
+          ? { publisherId: normalizedPublisherId }
+          : {}),
         ...categoryUpdate,
         ...(parsed.data.coverImageUrl
           ? { coverImageUrl: resolveMediaUrl(parsed.data.coverImageUrl) }
