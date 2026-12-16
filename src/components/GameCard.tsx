@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { Clock, Scissors, ShoppingBag, Users } from "lucide-react";
 import type { Dictionary, Locale } from "@/lib/i18n/dictionaries";
@@ -56,6 +57,55 @@ export function GameCard({
   const title = locale === "en" ? game.titleEn : game.titleEs;
   const tagline = locale === "en" ? game.taglineEn : game.taglineEs;
 
+  const coverLinkRef = useRef<HTMLAnchorElement | null>(null);
+  const coverImgRef = useRef<HTMLImageElement | null>(null);
+  const [isCoverVisible, setIsCoverVisible] = useState(false);
+  const [loadedCoverSrc, setLoadedCoverSrc] = useState<string | null>(null);
+  const [failedCoverSrc, setFailedCoverSrc] = useState<string | null>(null);
+
+  const coverSrc = resolveMediaUrl(game.coverImageUrl);
+  const isCoverLoaded = loadedCoverSrc === coverSrc;
+  const isCoverFailed = failedCoverSrc === coverSrc;
+  const showCoverSpinner = !isCoverLoaded && !isCoverFailed;
+
+  useEffect(() => {
+    const el = coverLinkRef.current;
+    if (!el || isCoverVisible) return;
+
+    if (typeof IntersectionObserver === "undefined") {
+      const timer = setTimeout(() => setIsCoverVisible(true), 0);
+      return () => clearTimeout(timer);
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setIsCoverVisible(true);
+          observer.disconnect();
+        }
+      },
+      { threshold: 0.01 }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [isCoverVisible]);
+
+  useEffect(() => {
+    if (!isCoverVisible || isCoverLoaded || isCoverFailed) return;
+    const img = coverImgRef.current;
+    if (!img || !img.complete) return;
+
+    const frame = requestAnimationFrame(() => {
+      if (img.naturalWidth > 0) {
+        setLoadedCoverSrc(coverSrc);
+      } else {
+        setFailedCoverSrc(coverSrc);
+      }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [isCoverVisible, isCoverLoaded, isCoverFailed, coverSrc]);
+
   const playersLabel =
     game.minPlayers === game.maxPlayers
       ? `${game.minPlayers}`
@@ -66,12 +116,33 @@ export function GameCard({
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
-      <Link href={`/games/${game.slug}`} className="relative block aspect-square overflow-hidden bg-[var(--bg-linen)]">
-        <img
-          src={resolveMediaUrl(game.coverImageUrl)}
-          alt={imageAlt}
-          className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
-        />
+      <Link
+        ref={coverLinkRef}
+        href={`/games/${game.slug}`}
+        className="relative block aspect-square overflow-hidden bg-[var(--bg-linen)]"
+      >
+        {showCoverSpinner && (
+          <div
+            role="status"
+            aria-label={locale === "en" ? "Loading image" : "Cargando imagen"}
+            className="pointer-events-none absolute inset-0 flex items-center justify-center bg-[var(--bg-linen)]"
+          >
+            <span className="h-8 w-8 animate-spin rounded-full border-[3px] border-[var(--border-warm)] border-t-[var(--accent-terracotta)]" />
+          </div>
+        )}
+        {isCoverVisible && (
+          <img
+            ref={coverImgRef}
+            src={coverSrc}
+            alt={imageAlt}
+            decoding="async"
+            onLoad={() => setLoadedCoverSrc(coverSrc)}
+            onError={() => setFailedCoverSrc(coverSrc)}
+            className={`h-full w-full object-cover transition duration-300 group-hover:scale-[1.03] ${
+              isCoverLoaded ? "opacity-100" : "opacity-0"
+            }`}
+          />
+        )}
         <div className="absolute top-3 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-1.5">
           {gameCategories.map((cat) => (
             <span
