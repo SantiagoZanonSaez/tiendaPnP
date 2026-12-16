@@ -7,6 +7,10 @@ import { getDictionary } from "@/lib/i18n/server";
 import { formatCurrencyAmount } from "@/lib/format";
 import { normalizeCurrency } from "@/lib/currency";
 import { resolveMediaUrl } from "@/lib/media";
+import {
+  buildGameImageAlt,
+  resolveGameCategories,
+} from "@/lib/game-categories";
 import { fulfillOrder } from "@/lib/orders";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
 import { DownloadGameButton } from "@/components/DownloadGameButton";
@@ -44,6 +48,8 @@ export default async function OrderSuccessPage({
               titleEn: true,
               coverImageUrl: true,
               fileVersion: true,
+              category: true,
+              categories: true,
             },
           },
         },
@@ -129,6 +135,11 @@ export default async function OrderSuccessPage({
               {order.items.map((item) => {
                 const title =
                   locale === "en" ? item.game.titleEn : item.game.titleEs;
+                const imageAlt = buildGameImageAlt(
+                  title,
+                  resolveGameCategories(item.game),
+                  t
+                );
                 return (
                   <li
                     key={item.id}
@@ -137,7 +148,7 @@ export default async function OrderSuccessPage({
                     <div className="flex items-center gap-3">
                       <img
                         src={resolveMediaUrl(item.game.coverImageUrl)}
-                        alt={title}
+                        alt={imageAlt}
                         className="h-14 w-14 rounded-lg border border-[var(--border-warm)] object-cover"
                       />
                         <Link

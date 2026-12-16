@@ -16,7 +16,10 @@ import { prisma } from "@/lib/prisma";
 import { getDictionary } from "@/lib/i18n/server";
 import { getCurrency, getEurToUsdRate } from "@/lib/currency-server";
 import { resolveGameLanguages } from "@/lib/game-languages";
-import { resolveGameCategories } from "@/lib/game-categories";
+import {
+  buildGameImageAlt,
+  resolveGameCategories,
+} from "@/lib/game-categories";
 import {
   getPublicMediaUrl,
   isImageKey,
@@ -86,6 +89,8 @@ export default async function GameDetailPage({
       ? `${game.minPlayers}`
       : `${game.minPlayers}–${game.maxPlayers}`;
   const gameLanguages = resolveGameLanguages(game.languages, locale);
+  const gameCategories = resolveGameCategories(game);
+  const imageAlt = buildGameImageAlt(title, gameCategories, t);
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8">
@@ -103,6 +108,7 @@ export default async function GameDetailPage({
           <GameGallery
             images={[game.coverImageUrl, ...game.galleryUrls, ...folderImages]}
             title={title}
+            imageAlt={imageAlt}
           />
         </div>
 

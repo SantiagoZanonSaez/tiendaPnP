@@ -1,7 +1,7 @@
 import type { Locale } from "@/lib/i18n/dictionaries";
 import {
   DEFAULT_EUR_TO_USD_RATE,
-  eurCentsToUsdCents,
+  convertFromEurCents,
   formatMoney,
   type Currency,
 } from "@/lib/currency";
@@ -31,31 +31,16 @@ export function DualPriceBadge({
     );
   }
 
-  const usdCents = eurCentsToUsdCents(eurCents, eurToUsdRate);
-  const eurFormatted = formatMoney(eurCents, "EUR", locale);
-  const usdFormatted = formatMoney(usdCents, "USD", locale);
-
-  const primaryClass =
-    size === "lg"
-      ? "text-xl font-bold text-[var(--ink)]"
-      : "text-sm font-bold text-[var(--ink)]";
-  const secondaryClass =
-    size === "lg"
-      ? "text-xs font-normal text-[var(--ink-muted)]"
-      : "text-[11px] font-normal text-[var(--ink-muted)]";
+  const displayCents = convertFromEurCents(eurCents, currency, eurToUsdRate);
+  const formatted = formatMoney(displayCents, currency, locale);
 
   return (
-    <div
-      className={`shrink-0 flex flex-col items-end rounded-xl bg-[var(--bg-linen)] font-mono leading-tight ${
-        size === "lg" ? "px-3.5 py-1.5" : "px-2.5 py-1"
+    <span
+      className={`shrink-0 inline-flex items-center rounded-xl bg-[var(--bg-linen)] font-mono font-bold text-[var(--ink)] leading-tight ${
+        size === "lg" ? "px-3.5 py-1.5 text-xl" : "px-2.5 py-1.5 text-sm"
       }`}
     >
-      <span className={currency === "EUR" ? primaryClass : secondaryClass}>
-        {eurFormatted}
-      </span>
-      <span className={currency === "USD" ? primaryClass : secondaryClass}>
-        {usdFormatted}
-      </span>
-    </div>
+      {formatted}
+    </span>
   );
 }

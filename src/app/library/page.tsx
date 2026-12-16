@@ -55,6 +55,7 @@ export default async function LibraryPage({
             fileName: true,
             fileSizeBytes: true,
             category: true,
+            categories: true,
           },
         },
       },
@@ -84,6 +85,8 @@ export default async function LibraryPage({
         priceCents: true,
         coverImageUrl: true,
         fileVersion: true,
+        category: true,
+        categories: true,
       },
     }),
   ]);

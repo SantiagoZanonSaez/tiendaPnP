@@ -6,7 +6,10 @@ import type { Dictionary, Locale } from "@/lib/i18n/dictionaries";
 import type { Currency } from "@/lib/currency";
 import { resolveMediaUrl } from "@/lib/media";
 import { resolveGameLanguages } from "@/lib/game-languages";
-import { resolveGameCategories } from "@/lib/game-categories";
+import {
+  buildGameImageAlt,
+  resolveGameCategories,
+} from "@/lib/game-categories";
 import { useCart } from "./CartProvider";
 import { DownloadGameButton } from "./DownloadGameButton";
 import { DualPriceBadge } from "./DualPriceBadge";
@@ -59,13 +62,14 @@ export function GameCard({
       : `${game.minPlayers}–${game.maxPlayers}`;
   const gameLanguages = resolveGameLanguages(game.languages, locale);
   const gameCategories = resolveGameCategories(game);
+  const imageAlt = buildGameImageAlt(title, gameCategories, t);
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
       <Link href={`/games/${game.slug}`} className="relative block aspect-square overflow-hidden bg-[var(--bg-linen)]">
         <img
           src={resolveMediaUrl(game.coverImageUrl)}
-          alt={title}
+          alt={imageAlt}
           className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
         />
         <div className="absolute top-3 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-1.5">

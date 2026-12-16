@@ -16,6 +16,10 @@ import type { Dictionary, Locale } from "@/lib/i18n/dictionaries";
 import { normalizeCurrency, type Currency } from "@/lib/currency";
 import { formatBytes, formatCurrencyAmount } from "@/lib/format";
 import { resolveMediaUrl } from "@/lib/media";
+import {
+  buildGameImageAlt,
+  resolveGameCategories,
+} from "@/lib/game-categories";
 import { useCart } from "./CartProvider";
 import { DownloadGameButton } from "./DownloadGameButton";
 import { DualPriceBadge } from "./DualPriceBadge";
@@ -36,6 +40,7 @@ export interface LibraryGameItem {
     fileName: string | null;
     fileSizeBytes: number | null;
     category: keyof Dictionary["categories"];
+    categories?: Array<keyof Dictionary["categories"]>;
   };
 }
 
@@ -64,6 +69,8 @@ export interface AvailableToAddGame {
   priceCents: number;
   coverImageUrl: string;
   fileVersion: string;
+  category: keyof Dictionary["categories"];
+  categories?: Array<keyof Dictionary["categories"]>;
 }
 
 export function LibraryClient({
@@ -243,6 +250,11 @@ export function LibraryClient({
                   locale === "en" ? entry.game.titleEn : entry.game.titleEs;
                 const tagline =
                   locale === "en" ? entry.game.taglineEn : entry.game.taglineEs;
+                const imageAlt = buildGameImageAlt(
+                  title,
+                  resolveGameCategories(entry.game),
+                  t
+                );
 
                 return (
                   <article
@@ -255,7 +267,7 @@ export function LibraryClient({
                     >
                       <img
                         src={resolveMediaUrl(entry.game.coverImageUrl)}
-                        alt={title}
+                        alt={imageAlt}
                         className="h-full w-full object-cover"
                       />
                     </Link>
@@ -439,6 +451,11 @@ export function LibraryClient({
                 {availableGames.map((g) => {
                   const title = locale === "en" ? g.titleEn : g.titleEs;
                   const tagline = locale === "en" ? g.taglineEn : g.taglineEs;
+                  const imageAlt = buildGameImageAlt(
+                    title,
+                    resolveGameCategories(g),
+                    t
+                  );
                   const inCart = hasItem(g.id);
 
                   return (
@@ -449,7 +466,7 @@ export function LibraryClient({
                       <div className="flex gap-3">
                         <img
                           src={resolveMediaUrl(g.coverImageUrl)}
-                          alt={title}
+                          alt={imageAlt}
                           className="h-16 w-16 shrink-0 rounded-lg border border-[var(--border-warm)] object-cover"
                         />
                         <div className="min-w-0">

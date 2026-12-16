@@ -1,3 +1,5 @@
+import type { Dictionary } from "./i18n/dictionaries";
+
 export const GAME_CATEGORIES = [
   "STRATEGY",
   "CARD_GAME",
@@ -53,4 +55,15 @@ export function resolveGameCategories<T extends string>(game: {
   }
 
   return resolved;
+}
+
+export function buildGameImageAlt(
+  title: string,
+  categories: readonly (keyof Dictionary["categories"])[],
+  t: Dictionary
+): string {
+  const categoryText = categories.map((cat) => t.categories[cat]).join(", ");
+  return categoryText
+    ? `${title} printable ${categoryText} board game`
+    : `${title} printable board game`;
 }

@@ -7,13 +7,16 @@ import { resolveMediaUrl } from "@/lib/media";
 export function GameGallery({
   images,
   title,
+  imageAlt,
 }: {
   images: string[];
   title: string;
+  imageAlt?: string;
 }) {
   const uniqueImages = Array.from(
     new Set(images.filter(Boolean).map(resolveMediaUrl))
   );
+  const resolvedAlt = imageAlt || title;
   const [selected, setSelected] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
 
@@ -43,7 +46,7 @@ export function GameGallery({
           >
             <img
               src={current}
-              alt={title}
+              alt={resolvedAlt}
               className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.02]"
             />
             <span className="pointer-events-none absolute right-3 bottom-3 inline-flex items-center justify-center rounded-full bg-black/60 p-2 text-white opacity-0 shadow-md backdrop-blur-xs transition group-hover:opacity-100">
@@ -68,7 +71,7 @@ export function GameGallery({
             >
               <img
                 src={src}
-                alt={`${title} ${idx + 1}`}
+                alt={`${resolvedAlt} ${idx + 1}`}
                 className="h-full w-full object-cover"
               />
             </button>
@@ -95,7 +98,7 @@ export function GameGallery({
             </button>
             <img
               src={current}
-              alt={title}
+              alt={resolvedAlt}
               className="block h-auto w-auto max-h-[90vh] max-w-[90vw] object-contain"
             />
           </div>
