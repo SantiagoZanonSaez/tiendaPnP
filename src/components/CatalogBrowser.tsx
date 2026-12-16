@@ -5,7 +5,7 @@ import { RotateCcw, Search } from "lucide-react";
 import type { Dictionary, Locale } from "@/lib/i18n/dictionaries";
 import type { Currency } from "@/lib/currency";
 import { GAME_LANGUAGES } from "@/lib/game-languages";
-import { resolveGameCategories } from "@/lib/game-categories";
+import { resolveGameCategories, type GameCategoryKey } from "@/lib/game-categories";
 import { GameCard, type PublicGame } from "./GameCard";
 
 const FILTER_LANGUAGE_ORDER = ["es", "en", "fr", "de", "it", "pl"];
@@ -17,6 +17,8 @@ export function CatalogBrowser({
   currency,
   eurToUsdRate,
   t,
+  initialCategory,
+  headingOverride,
 }: {
   games: PublicGame[];
   ownedGameIds: string[];
@@ -24,9 +26,11 @@ export function CatalogBrowser({
   currency: Currency;
   eurToUsdRate: number;
   t: Dictionary;
+  initialCategory?: GameCategoryKey;
+  headingOverride?: string;
 }) {
   const [search, setSearch] = useState("");
-  const [category, setCategory] = useState<string>("ALL");
+  const [category, setCategory] = useState<string>(initialCategory ?? "ALL");
   const [players, setPlayers] = useState<string>("ALL");
   const [language, setLanguage] = useState<string>("ALL");
   const [sort, setSort] = useState<string>("NEWEST");
@@ -86,11 +90,16 @@ export function CatalogBrowser({
     setSort("NEWEST");
   }
 
+  const heading =
+    headingOverride && initialCategory && category === initialCategory
+      ? headingOverride
+      : t.catalog.title;
+
   return (
     <section id="catalog" className="mx-auto max-w-6xl px-4 py-10">
       <div className="relative mb-6 flex flex-col items-center justify-center gap-3 text-center">
         <h1 className="font-display text-2xl font-bold text-[var(--ink)] sm:text-3xl">
-          {t.catalog.title}
+          {heading}
         </h1>
 
         {hasActiveFilters && (

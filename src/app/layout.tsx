@@ -6,6 +6,7 @@ import { auth } from "@/auth";
 import { prisma } from "@/lib/prisma";
 import { getDictionary } from "@/lib/i18n/server";
 import { getCurrency, getEurToUsdRate } from "@/lib/currency-server";
+import { CATEGORY_ROUTES } from "@/lib/game-categories";
 import { CartProvider } from "@/components/CartProvider";
 import { Navbar } from "@/components/Navbar";
 import { CartDrawer } from "@/components/CartDrawer";
@@ -79,24 +80,37 @@ export default async function RootLayout({
           />
           <main className="flex-1">{children}</main>
           <footer className="mt-16 border-t border-[var(--border-warm)] bg-[var(--bg-linen)]/70 py-8 text-sm text-[var(--ink-muted)]">
-            <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 sm:flex-row">
-              <p className="font-display font-semibold text-[var(--ink)]">
-                {t.brand.name}
-              </p>
-              <p className="text-center">{t.brand.tagline}</p>
-              <div className="flex flex-wrap items-center justify-center gap-4">
-                <Link
-                  href="/privacy-policy"
-                  className="font-medium text-[var(--ink)] underline-offset-4 transition hover:text-[var(--accent-terracotta)] hover:underline"
-                >
-                  {t.nav.privacyPolicy}
-                </Link>
-                <Link
-                  href="/terms-of-service"
-                  className="font-medium text-[var(--ink)] underline-offset-4 transition hover:text-[var(--accent-terracotta)] hover:underline"
-                >
-                  {t.nav.termsOfService}
-                </Link>
+            <div className="mx-auto max-w-6xl space-y-6 px-4">
+              <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 border-b border-[var(--border-warm)]/70 pb-5">
+                {CATEGORY_ROUTES.map((item) => (
+                  <Link
+                    key={item.slug}
+                    href={`/category/${item.slug}`}
+                    className="font-medium text-[var(--ink)] underline-offset-4 transition hover:text-[var(--accent-terracotta)] hover:underline"
+                  >
+                    {t.categories[item.category]}
+                  </Link>
+                ))}
+              </div>
+              <div className="flex flex-col items-center justify-between gap-3 sm:flex-row">
+                <p className="font-display font-semibold text-[var(--ink)]">
+                  {t.brand.name}
+                </p>
+                <p className="text-center">{t.brand.tagline}</p>
+                <div className="flex flex-wrap items-center justify-center gap-4">
+                  <Link
+                    href="/privacy-policy"
+                    className="font-medium text-[var(--ink)] underline-offset-4 transition hover:text-[var(--accent-terracotta)] hover:underline"
+                  >
+                    {t.nav.privacyPolicy}
+                  </Link>
+                  <Link
+                    href="/terms-of-service"
+                    className="font-medium text-[var(--ink)] underline-offset-4 transition hover:text-[var(--accent-terracotta)] hover:underline"
+                  >
+                    {t.nav.termsOfService}
+                  </Link>
+                </div>
               </div>
             </div>
           </footer>
