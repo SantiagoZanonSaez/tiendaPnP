@@ -21,6 +21,8 @@ import {
   buildGameImageAlt,
   resolveGameCategories,
 } from "@/lib/game-categories";
+import { resolveMediaUrl } from "@/lib/media";
+import { selectRelatedGames } from "@/lib/related-games";
 import {
   getPublicMediaUrl,
   isImageKey,
@@ -66,7 +68,7 @@ export default async function GameDetailPage({
     notFound();
   }
 
-  const [ownedEntry, folderImages] = await Promise.all([
+  const [ownedEntry, folderImages, publishedCandidates] = await Promise.all([
     session?.user?.id
       ? prisma.libraryEntry.findUnique({
           where: {
@@ -87,7 +89,28 @@ export default async function GameDetailPage({
           )
           .catch(() => [])
       : Promise.resolve([]),
+    prisma.game.findMany({
+      where: {
+        published: true,
+        id: { not: game.id },
+      },
+      select: {
+        id: true,
+        slug: true,
+        featured: true,
+        isExpansion: true,
+        baseGameId: true,
+        category: true,
+        categories: true,
+        titleEs: true,
+        titleEn: true,
+        coverImageUrl: true,
+        createdAt: true,
+      },
+    }),
   ]);
+
+  const relatedGames = selectRelatedGames(game, publishedCandidates, 6);
 
   const title = locale === "en" ? game.titleEn : game.titleEs;
   const tagline = locale === "en" ? game.taglineEn : game.taglineEs;
@@ -112,13 +135,50 @@ export default async function GameDetailPage({
       </Link>
 
       <div className="grid gap-10 lg:grid-cols-12">
-        {/* Left: Image Gallery */}
-        <div className="lg:col-span-6">
+        {/* Left: Image Gallery & Related Games */}
+        <div className="space-y-8 lg:col-span-6">
           <GameGallery
             images={[game.coverImageUrl, ...game.galleryUrls, ...folderImages]}
             title={title}
             imageAlt={imageAlt}
           />
+
+          {relatedGames.length > 0 && (
+            <section className="rounded-2xl border border-[var(--border-warm)] bg-[var(--bg-card)] p-4 shadow-xs sm:p-5">
+              <h2 className="font-display text-lg font-bold text-[var(--ink)]">
+                {t.game.relatedGames}
+              </h2>
+              <div className="mt-4 grid grid-cols-2 gap-3.5 sm:grid-cols-3">
+                {relatedGames.map((rel) => {
+                  const relTitle = locale === "en" ? rel.titleEn : rel.titleEs;
+                  const relAlt = buildGameImageAlt(
+                    relTitle,
+                    resolveGameCategories(rel),
+                    t
+                  );
+                  return (
+                    <Link
+                      key={rel.id}
+                      href={`/games/${rel.slug}`}
+                      className="group flex flex-col"
+                    >
+                      <div className="aspect-square overflow-hidden rounded-xl border border-[var(--border-warm)] bg-[var(--bg-linen)]">
+                        <img
+                          src={resolveMediaUrl(rel.coverImageUrl)}
+                          alt={relAlt}
+                          loading="lazy"
+                          className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.04]"
+                        />
+                      </div>
+                      <span className="mt-1.5 line-clamp-2 text-center text-xs font-semibold leading-snug text-[var(--ink)] transition group-hover:text-[var(--accent-terracotta)]">
+                        {relTitle}
+                      </span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </section>
+          )}
         </div>
 
         {/* Right: Info & Purchase */}

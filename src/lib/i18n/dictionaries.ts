@@ -103,6 +103,7 @@ export const dictionaries = {
       videosTitle: "Galería de vídeos",
       playVideo: "Reproducir vídeo",
       closeVideo: "Cerrar vídeo",
+      relatedGames: "Juegos relacionados",
     },
     cart: {
       title: "Tu Carrito",
@@ -338,6 +339,7 @@ export const dictionaries = {
       videosTitle: "Video Gallery",
       playVideo: "Play video",
       closeVideo: "Close video",
+      relatedGames: "Related games",
     },
     cart: {
       title: "Your Cart",
