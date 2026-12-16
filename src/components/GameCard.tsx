@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { Clock, Scissors, ShoppingBag, Users } from "lucide-react";
 import type { Dictionary, Locale } from "@/lib/i18n/dictionaries";
@@ -33,9 +33,13 @@ export interface PublicGame {
   taglineEs: string;
   taglineEn: string;
   coverImageUrl: string;
+  contentImages?: string[];
   fileVersion: string;
   languages?: string[];
 }
+
+const HOVER_PREVIEW_DELAY_MS = 1500;
+const HOVER_SLIDE_INTERVAL_MS = 1800;
 
 export function GameCard({
   game,
@@ -67,6 +71,30 @@ export function GameCard({
   const isCoverLoaded = loadedCoverSrc === coverSrc;
   const isCoverFailed = failedCoverSrc === coverSrc;
   const showCoverSpinner = !isCoverLoaded && !isCoverFailed;
+
+  const contentImages = useMemo(() => {
+    return Array.from(
+      new Set((game.contentImages ?? []).filter(Boolean).map(resolveMediaUrl))
+    ).filter((url) => url !== coverSrc);
+  }, [game.contentImages, coverSrc]);
+
+  const [isHoveringCover, setIsHoveringCover] = useState(false);
+  const [isHoverPreviewActive, setIsHoverPreviewActive] = useState(false);
+  const [activeContentIndex, setActiveContentIndex] = useState(0);
+  const [loadedPreviewUrls, setLoadedPreviewUrls] = useState<Record<string, true>>({});
+  const [failedPreviewUrls, setFailedPreviewUrls] = useState<Record<string, true>>({});
+  const [lastVisiblePreviewUrl, setLastVisiblePreviewUrl] = useState<string | null>(null);
+
+  const currentPreviewUrl =
+    isHoverPreviewActive && contentImages.length > 0
+      ? contentImages[activeContentIndex % contentImages.length]
+      : null;
+  const isCurrentPreviewLoaded = currentPreviewUrl
+    ? Boolean(loadedPreviewUrls[currentPreviewUrl])
+    : false;
+  const isCurrentPreviewFailed = currentPreviewUrl
+    ? Boolean(failedPreviewUrls[currentPreviewUrl])
+    : false;
 
   useEffect(() => {
     const el = coverLinkRef.current;
@@ -106,6 +134,37 @@ export function GameCard({
     return () => cancelAnimationFrame(frame);
   }, [isCoverVisible, isCoverLoaded, isCoverFailed, coverSrc]);
 
+  useEffect(() => {
+    if (!isHoveringCover || isHoverPreviewActive || contentImages.length === 0) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      setIsHoverPreviewActive(true);
+    }, HOVER_PREVIEW_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [isHoveringCover, isHoverPreviewActive, contentImages.length]);
+
+  useEffect(() => {
+    if (
+      !isHoverPreviewActive ||
+      !currentPreviewUrl ||
+      !isCurrentPreviewLoaded ||
+      contentImages.length <= 1
+    ) {
+      return;
+    }
+    const timer = setTimeout(() => {
+      setLastVisiblePreviewUrl(currentPreviewUrl);
+      setActiveContentIndex((prev) => (prev + 1) % contentImages.length);
+    }, HOVER_SLIDE_INTERVAL_MS);
+    return () => clearTimeout(timer);
+  }, [
+    isHoverPreviewActive,
+    currentPreviewUrl,
+    isCurrentPreviewLoaded,
+    contentImages.length,
+  ]);
+
   const playersLabel =
     game.minPlayers === game.maxPlayers
       ? `${game.minPlayers}`
@@ -119,6 +178,17 @@ export function GameCard({
       <Link
         ref={coverLinkRef}
         href={`/games/${game.slug}`}
+        onMouseEnter={() => {
+          if (contentImages.length > 0) {
+            setIsHoveringCover(true);
+          }
+        }}
+        onMouseLeave={() => {
+          setIsHoveringCover(false);
+          setIsHoverPreviewActive(false);
+          setActiveContentIndex(0);
+          setLastVisiblePreviewUrl(null);
+        }}
         className="relative block aspect-square overflow-hidden bg-[var(--bg-linen)]"
       >
         {showCoverSpinner && (
@@ -143,6 +213,58 @@ export function GameCard({
             }`}
           />
         )}
+        {isHoverPreviewActive &&
+          lastVisiblePreviewUrl &&
+          lastVisiblePreviewUrl !== currentPreviewUrl && (
+            <img
+              src={lastVisiblePreviewUrl}
+              alt={imageAlt}
+              className="pointer-events-none absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+            />
+          )}
+        {isHoverPreviewActive && currentPreviewUrl && (
+          <img
+            key={currentPreviewUrl}
+            src={currentPreviewUrl}
+            alt={imageAlt}
+            decoding="async"
+            onLoad={() => {
+              setLoadedPreviewUrls((prev) => ({
+                ...prev,
+                [currentPreviewUrl]: true,
+              }));
+              setLastVisiblePreviewUrl(currentPreviewUrl);
+            }}
+            onError={() => {
+              const nextFailed = {
+                ...failedPreviewUrls,
+                [currentPreviewUrl]: true as const,
+              };
+              setFailedPreviewUrls(nextFailed);
+              if (
+                contentImages.length > 1 &&
+                contentImages.some((url) => !nextFailed[url])
+              ) {
+                setActiveContentIndex((prev) => (prev + 1) % contentImages.length);
+              }
+            }}
+            className={`pointer-events-none absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-[1.03] ${
+              isCurrentPreviewLoaded ? "opacity-100" : "opacity-0"
+            }`}
+          />
+        )}
+        {isHoverPreviewActive &&
+          currentPreviewUrl &&
+          !isCurrentPreviewLoaded &&
+          !isCurrentPreviewFailed && (
+            <div
+              role="status"
+              aria-label={locale === "en" ? "Loading preview" : "Cargando vista previa"}
+              className="pointer-events-none absolute inset-0 flex items-center justify-center"
+            >
+              <span className="h-8 w-8 animate-spin rounded-full border-[3px] border-white/50 border-t-[var(--accent-terracotta)] shadow-sm" />
+            </div>
+          )}
         <div className="absolute top-3 left-3 flex max-w-[calc(100%-1.5rem)] flex-wrap gap-1.5">
           {gameCategories.map((cat) => (
             <span

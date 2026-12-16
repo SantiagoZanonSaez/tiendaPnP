@@ -147,24 +147,31 @@ export interface R2ListedObject {
 export async function listR2Objects(prefix = ""): Promise<R2ListedObject[]> {
   const client = getR2Client();
   const cleanPrefix = prefix.replace(/^\/+/, "");
-  const res = await client.send(
-    new ListObjectsV2Command({
-      Bucket: bucketName,
-      Prefix: cleanPrefix || undefined,
-      MaxKeys: 500,
-    })
-  );
+  const items: R2ListedObject[] = [];
+  let continuationToken: string | undefined;
 
-  const items = (res.Contents ?? [])
-    .filter((obj): obj is { Key: string; Size?: number; LastModified?: Date } =>
-      Boolean(obj.Key && !obj.Key.endsWith("/"))
-    )
-    .map((obj) => ({
-      key: obj.Key,
-      name: obj.Key.split("/").pop() || obj.Key,
-      size: obj.Size ?? 0,
-      lastModified: obj.LastModified ? obj.LastModified.toISOString() : null,
-    }));
+  do {
+    const res = await client.send(
+      new ListObjectsV2Command({
+        Bucket: bucketName,
+        Prefix: cleanPrefix || undefined,
+        MaxKeys: 1000,
+        ContinuationToken: continuationToken,
+      })
+    );
+
+    for (const obj of res.Contents ?? []) {
+      if (!obj.Key || obj.Key.endsWith("/")) continue;
+      items.push({
+        key: obj.Key,
+        name: obj.Key.split("/").pop() || obj.Key,
+        size: obj.Size ?? 0,
+        lastModified: obj.LastModified ? obj.LastModified.toISOString() : null,
+      });
+    }
+
+    continuationToken = res.IsTruncated ? res.NextContinuationToken : undefined;
+  } while (continuationToken);
 
   items.sort((a, b) => a.key.localeCompare(b.key));
   return items;

@@ -3,6 +3,13 @@ import { prisma } from "@/lib/prisma";
 import { getDictionary } from "@/lib/i18n/server";
 import { getCurrency, getEurToUsdRate } from "@/lib/currency-server";
 import { listOrderedHeroBanners } from "@/lib/herobanner";
+import { resolveMediaUrl } from "@/lib/media";
+import {
+  getPublicMediaUrl,
+  isImageKey,
+  isR2Configured,
+  listR2Objects,
+} from "@/lib/r2";
 import { CatalogBrowser } from "@/components/CatalogBrowser";
 import { HeroBanner, type HeroBannerSlide } from "@/components/HeroBanner";
 import type { PublicGame } from "@/components/GameCard";
@@ -23,6 +30,31 @@ async function getHeroSlides(): Promise<HeroBannerSlide[]> {
   }
 }
 
+async function getGameContentImagesBySlug(): Promise<Map<string, string[]>> {
+  const map = new Map<string, string[]>();
+  if (!isR2Configured()) return map;
+  try {
+    const objects = await listR2Objects("game-content/");
+    for (const obj of objects) {
+      if (!isImageKey(obj.key)) continue;
+      const relative = obj.key.slice("game-content/".length);
+      const slashIndex = relative.indexOf("/");
+      if (slashIndex <= 0) continue;
+      const slug = relative.slice(0, slashIndex);
+      const url = getPublicMediaUrl(obj.key);
+      const existing = map.get(slug);
+      if (existing) {
+        existing.push(url);
+      } else {
+        map.set(slug, [url]);
+      }
+    }
+  } catch (err) {
+    console.error("Failed loading game-content images from R2:", err);
+  }
+  return map;
+}
+
 export default async function HomePage() {
   const [{ locale, t }, currency, eurToUsdRate, session] = await Promise.all([
     getDictionary(),
@@ -31,7 +63,7 @@ export default async function HomePage() {
     auth(),
   ]);
 
-  const [games, libraryEntries, bannerSlides] = await Promise.all([
+  const [games, libraryEntries, bannerSlides, contentBySlug] = await Promise.all([
     prisma.game.findMany({
       where: { published: true },
       orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
@@ -53,6 +85,7 @@ export default async function HomePage() {
         taglineEs: true,
         taglineEn: true,
         coverImageUrl: true,
+        galleryUrls: true,
         fileVersion: true,
         languages: true,
       },
@@ -64,16 +97,32 @@ export default async function HomePage() {
         })
       : Promise.resolve([]),
     getHeroSlides(),
+    getGameContentImagesBySlug(),
   ]);
 
   const ownedGameIds = libraryEntries.map((entry) => entry.gameId);
+  const publicGames: PublicGame[] = games.map(({ galleryUrls, ...rest }) => {
+    const resolvedCover = resolveMediaUrl(rest.coverImageUrl);
+    const mergedContent = Array.from(
+      new Set(
+        [...galleryUrls, ...(contentBySlug.get(rest.slug) ?? [])]
+          .filter(Boolean)
+          .map(resolveMediaUrl)
+      )
+    ).filter((url) => url !== resolvedCover);
+
+    return {
+      ...rest,
+      contentImages: mergedContent,
+    };
+  });
 
   return (
     <div>
       <HeroBanner slides={bannerSlides} brandName={t.brand.name} />
 
       <CatalogBrowser
-        games={games as PublicGame[]}
+        games={publicGames}
         ownedGameIds={ownedGameIds}
         locale={locale}
         currency={currency}
