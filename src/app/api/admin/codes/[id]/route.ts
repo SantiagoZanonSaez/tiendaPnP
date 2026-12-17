@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 
 const updateCodeSchema = z.object({
   maxUses: z.number().int().min(1).max(100000).optional(),
+  description: z.string().trim().max(100).optional(),
   active: z.boolean().optional(),
   gameIds: z.array(z.string().min(1)).min(1).optional(),
 });
@@ -74,6 +75,9 @@ export async function PATCH(
         where: { id },
         data: {
           ...(parsed.data.maxUses !== undefined ? { maxUses: parsed.data.maxUses } : {}),
+          ...(parsed.data.description !== undefined
+            ? { description: parsed.data.description || null }
+            : {}),
           ...(parsed.data.active !== undefined ? { active: parsed.data.active } : {}),
           ...(normalizedGameIds ? { gameId: normalizedGameIds[0] } : {}),
         },

@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getDictionary } from "@/lib/i18n/server";
 import { getCurrency, getEurToUsdRate } from "@/lib/currency-server";
 import { claimGuestOrdersForUser } from "@/lib/orders";
+import { getPublicGameWhere } from "@/lib/game-visibility";
 import { LibraryClient } from "@/components/LibraryClient";
 
 export const dynamic = "force-dynamic";
@@ -73,7 +74,7 @@ export default async function LibraryPage({
       },
     }),
     prisma.game.findMany({
-      where: { published: true },
+      where: getPublicGameWhere(),
       orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
       select: {
         id: true,

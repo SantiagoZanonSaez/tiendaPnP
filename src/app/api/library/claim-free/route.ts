@@ -5,6 +5,7 @@ import { prisma } from "@/lib/prisma";
 import { generateOrderNumber } from "@/lib/format";
 import { fulfillOrder, generateGuestAccessToken } from "@/lib/orders";
 import { getLocale } from "@/lib/i18n/server";
+import { isGamePubliclyVisible } from "@/lib/game-visibility";
 
 const bodySchema = z.object({
   gameId: z.string().min(1),
@@ -26,7 +27,7 @@ export async function POST(request: Request) {
     where: { id: parsed.data.gameId },
   });
 
-  if (!game || !game.published) {
+  if (!game || !isGamePubliclyVisible(game)) {
     return NextResponse.json({ error: "Game not found" }, { status: 404 });
   }
 

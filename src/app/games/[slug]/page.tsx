@@ -24,6 +24,10 @@ import {
 import { resolveMediaUrl } from "@/lib/media";
 import { selectRelatedGames } from "@/lib/related-games";
 import {
+  getPublicGameWhere,
+  isGamePubliclyVisible,
+} from "@/lib/game-visibility";
+import {
   getPublicMediaUrl,
   isImageKey,
   isR2Configured,
@@ -64,7 +68,7 @@ export default async function GameDetailPage({
     },
   });
 
-  if (!game || (!game.published && session?.user?.role !== "ADMIN")) {
+  if (!game) {
     notFound();
   }
 
@@ -91,7 +95,7 @@ export default async function GameDetailPage({
       : Promise.resolve([]),
     prisma.game.findMany({
       where: {
-        published: true,
+        ...getPublicGameWhere(),
         id: { not: game.id },
       },
       select: {
@@ -109,6 +113,14 @@ export default async function GameDetailPage({
       },
     }),
   ]);
+
+  if (
+    !isGamePubliclyVisible(game) &&
+    session?.user?.role !== "ADMIN" &&
+    !ownedEntry
+  ) {
+    notFound();
+  }
 
   const relatedGames = selectRelatedGames(game, publishedCandidates, 6);
 

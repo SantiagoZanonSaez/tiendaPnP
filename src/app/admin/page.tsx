@@ -102,7 +102,10 @@ export default async function AdminPage() {
     <AdminDashboard
       locale={locale}
       t={t}
-      games={games}
+      games={games.map((g) => ({
+        ...g,
+        publishAt: g.publishAt ? g.publishAt.toISOString() : null,
+      }))}
       orders={orders.map((o) => ({
         id: o.id,
         orderNumber: o.orderNumber,
@@ -117,6 +120,7 @@ export default async function AdminPage() {
       codes={codes.map((c) => ({
         id: c.id,
         code: c.code,
+        description: c.description,
         gameId: c.gameId,
         maxUses: c.maxUses,
         usedCount: c.usedCount,

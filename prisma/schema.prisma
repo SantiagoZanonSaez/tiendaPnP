@@ -120,6 +120,7 @@ model Game {
   id              String          @id @default(cuid())
   slug            String          @unique
   published       Boolean         @default(false)
+  publishAt       DateTime?
   featured        Boolean         @default(false)
   isExpansion     Boolean         @default(false)
   baseGameId      String?
@@ -172,6 +173,7 @@ model Game {
 
   @@index([published, category])
   @@index([published, featured])
+  @@index([published, publishAt])
   @@index([publisherId])
   @@index([baseGameId])
 }
@@ -240,13 +242,14 @@ model LibraryEntry {
 }
 
 model RedeemCode {
-  id        String    @id @default(cuid())
-  code      String    @unique
-  gameId    String
-  maxUses   Int       @default(1)
-  usedCount Int       @default(0)
-  active    Boolean   @default(true)
-  expiresAt DateTime?
+  id          String    @id @default(cuid())
+  code        String    @unique
+  description String?
+  gameId      String
+  maxUses     Int       @default(1)
+  usedCount   Int       @default(0)
+  active      Boolean   @default(true)
+  expiresAt   DateTime?
 
   game        Game                   @relation(fields: [gameId], references: [id], onDelete: Cascade)
   games       RedeemCodeGame[]

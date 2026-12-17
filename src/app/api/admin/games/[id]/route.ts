@@ -7,12 +7,14 @@ import { resolveMediaUrl } from "@/lib/media";
 import { normalizeYouTubeUrl } from "@/lib/youtube";
 import { GAME_LANGUAGE_CODES } from "@/lib/game-languages";
 import { GAME_CATEGORIES, normalizeGameCategories } from "@/lib/game-categories";
+import { parsePublishAtInput } from "@/lib/game-visibility";
 import { formatAdminDbError } from "@/lib/prisma-error";
 
 const categoryEnum = z.enum(GAME_CATEGORIES);
 
 const updateSchema = z.object({
   published: z.boolean().optional(),
+  publishAt: z.string().trim().nullable().optional(),
   featured: z.boolean().optional(),
   isExpansion: z.boolean().optional(),
   baseGameId: z.string().trim().nullable().optional(),
@@ -141,10 +143,24 @@ export async function PATCH(
       }
     }
 
+    const parsedPublishAt =
+      parsed.data.publishAt !== undefined
+        ? parsePublishAtInput(parsed.data.publishAt)
+        : null;
+    if (parsedPublishAt && !parsedPublishAt.ok) {
+      return NextResponse.json(
+        { error: "La fecha de publicación no es válida." },
+        { status: 400 }
+      );
+    }
+
     const updated = await prisma.game.update({
       where: { id },
       data: {
         ...parsed.data,
+        ...(parsedPublishAt && parsedPublishAt.ok
+          ? { publishAt: parsedPublishAt.date }
+          : {}),
         ...(parsed.data.isExpansion !== undefined ||
         parsed.data.baseGameId !== undefined
           ? { isExpansion: nextIsExpansion, baseGameId: nextBaseGameId }

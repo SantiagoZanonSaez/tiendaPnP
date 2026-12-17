@@ -5,6 +5,7 @@ import { getCurrency, getEurToUsdRate } from "@/lib/currency-server";
 import { listOrderedHeroBanners } from "@/lib/herobanner";
 import { resolveMediaUrl } from "@/lib/media";
 import type { GameCategoryKey } from "@/lib/game-categories";
+import { getPublicGameWhere } from "@/lib/game-visibility";
 import {
   getPublicMediaUrl,
   isImageKey,
@@ -70,7 +71,7 @@ export async function CatalogPageView({
 
   const [games, libraryEntries, bannerSlides, contentBySlug] = await Promise.all([
     prisma.game.findMany({
-      where: { published: true },
+      where: getPublicGameWhere(),
       orderBy: [{ featured: "desc" }, { createdAt: "desc" }],
       select: {
         id: true,

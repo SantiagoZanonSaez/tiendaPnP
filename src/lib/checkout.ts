@@ -13,6 +13,7 @@ import {
 } from "@/lib/currency";
 import { getCurrency, getEurToUsdRate } from "@/lib/currency-server";
 import { calculateOrderTax, isValidCountryCode } from "@/lib/taxes";
+import { getPublicGameWhere } from "@/lib/game-visibility";
 
 const checkoutSchema = z.object({
   gameIds: z.array(z.string().min(1)).min(1).max(30),
@@ -115,7 +116,7 @@ export async function prepareCheckoutOrder(
   const games = await prisma.game.findMany({
     where: {
       id: { in: uniqueGameIds },
-      published: true,
+      ...getPublicGameWhere(),
     },
     select: {
       id: true,
