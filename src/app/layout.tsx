@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cookies } from "next/headers";
 import Link from "next/link";
 import { Fraunces, Plus_Jakarta_Sans, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
@@ -11,6 +12,10 @@ import { CartProvider } from "@/components/CartProvider";
 import { Navbar } from "@/components/Navbar";
 import { CartDrawer } from "@/components/CartDrawer";
 import { LanguageToggle } from "@/components/LanguageToggle";
+import {
+  COOKIE_CONSENT_NAME,
+  CookieConsentBanner,
+} from "@/components/CookieConsentBanner";
 
 const fraunces = Fraunces({
   variable: "--font-serif-display",
@@ -41,12 +46,16 @@ export default async function RootLayout({
 }: Readonly<{
   children: React.ReactNode;
 }>) {
-  const [{ locale, t }, currency, eurToUsdRate, session] = await Promise.all([
-    getDictionary(),
-    getCurrency(),
-    getEurToUsdRate(),
-    auth(),
-  ]);
+  const [{ locale, t }, currency, eurToUsdRate, session, cookieStore] =
+    await Promise.all([
+      getDictionary(),
+      getCurrency(),
+      getEurToUsdRate(),
+      auth(),
+      cookies(),
+    ]);
+
+  const cookieConsent = cookieStore.get(COOKIE_CONSENT_NAME)?.value ?? null;
 
   const ownedGameIds = session?.user?.id
     ? (
@@ -113,6 +122,12 @@ export default async function RootLayout({
                     {t.nav.privacyPolicy}
                   </Link>
                   <Link
+                    href="/cookie-policy"
+                    className="font-medium text-[var(--ink)] underline-offset-4 transition hover:text-[var(--accent-terracotta)] hover:underline"
+                  >
+                    {t.nav.cookiePolicy}
+                  </Link>
+                  <Link
                     href="/terms-of-service"
                     className="font-medium text-[var(--ink)] underline-offset-4 transition hover:text-[var(--accent-terracotta)] hover:underline"
                   >
@@ -128,6 +143,7 @@ export default async function RootLayout({
             eurToUsdRate={eurToUsdRate}
             t={t}
           />
+          <CookieConsentBanner initialConsent={cookieConsent} t={t} />
         </CartProvider>
       </body>
     </html>

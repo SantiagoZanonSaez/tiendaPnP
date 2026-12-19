@@ -347,7 +347,14 @@ export default function PrivacyPolicyPage() {
           </p>
           <p>
             Users can find detailed information about the cookies we use, their
-            purposes and how to manage their preferences in our Cookie Policy.
+            purposes and how to manage their preferences in our{" "}
+            <Link
+              href="/cookie-policy"
+              className="font-medium text-[var(--accent-terracotta)] underline-offset-4 hover:underline"
+            >
+              Cookie Policy
+            </Link>
+            .
           </p>
         </section>
 

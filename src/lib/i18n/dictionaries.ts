@@ -23,6 +23,7 @@ export const dictionaries = {
       logout: "Salir",
       contact: "Contacto",
       privacyPolicy: "Política de privacidad",
+      cookiePolicy: "Política de cookies",
       termsOfService: "Condiciones del Servicio",
     },
     hero: {
@@ -261,6 +262,14 @@ export const dictionaries = {
         "Hemos recibido tu mensaje correctamente. Te responderemos pronto por correo electrónico.",
       errorMessage: "No se pudo enviar tu consulta. Revisa los datos e inténtalo de nuevo.",
     },
+    cookieBanner: {
+      title: "Uso de cookies",
+      description:
+        "Utilizamos cookies técnicas y de preferencia (sesión, idioma y moneda) necesarias para el funcionamiento de la tienda. No usamos cookies publicitarias ni de seguimiento.",
+      learnMore: "Política de cookies",
+      essentialOnly: "Solo necesarias",
+      acceptAll: "Aceptar cookies",
+    },
   },
   en: {
     brand: {
@@ -278,6 +287,7 @@ export const dictionaries = {
       logout: "Sign out",
       contact: "Contact",
       privacyPolicy: "Privacy Policy",
+      cookiePolicy: "Cookie Policy",
       termsOfService: "Terms of Service",
     },
     hero: {
@@ -515,6 +525,14 @@ export const dictionaries = {
       successMessage:
         "Your message has been received. We will reply by email as soon as possible.",
       errorMessage: "Could not send your message. Please check your input and try again.",
+    },
+    cookieBanner: {
+      title: "Cookie Notice",
+      description:
+        "We use essential technical and preference cookies (session, language, and currency) needed for the store to work properly. We do not use advertising or tracking cookies.",
+      learnMore: "Cookie Policy",
+      essentialOnly: "Essential only",
+      acceptAll: "Accept cookies",
     },
   },
 } as const;
