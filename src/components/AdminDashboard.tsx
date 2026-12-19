@@ -8,6 +8,7 @@ import {
   BookOpen,
   Check,
   CheckCircle2,
+  Copy,
   Edit3,
   Eye,
   EyeOff,
@@ -267,6 +268,35 @@ function R2FolderPicker({
   );
 }
 
+function CodeValueCell({
+  code,
+  copied,
+  onCopy,
+}: {
+  code: string;
+  copied: boolean;
+  onCopy: () => void;
+}) {
+  return (
+    <div className="inline-flex items-center gap-2">
+      <span>{code}</span>
+      <button
+        type="button"
+        onClick={onCopy}
+        className="inline-flex items-center justify-center rounded-lg border border-[var(--border-warm)] bg-[var(--bg-paper)] p-1 text-[var(--ink-muted)] transition hover:bg-[var(--bg-linen)] hover:text-[var(--ink)]"
+        title={copied ? "Copiado" : "Copiar código"}
+        aria-label={copied ? "Copiado" : "Copiar código"}
+      >
+        {copied ? (
+          <Check className="h-3.5 w-3.5 text-[var(--accent-forest)]" />
+        ) : (
+          <Copy className="h-3.5 w-3.5" />
+        )}
+      </button>
+    </div>
+  );
+}
+
 const emptyForm = (defaultPublisherId = ""): Omit<AdminGameRecord, "id"> => ({
   slug: "",
   published: true,
@@ -445,6 +475,8 @@ export function AdminDashboard({
     null
   );
   const [archivedCodeSearch, setArchivedCodeSearch] = useState("");
+  const [copiedCodeId, setCopiedCodeId] = useState<string | null>(null);
+  const copyTimerRef = useRef<number | null>(null);
 
   const activeCodes = useMemo(
     () => codes.filter((c) => c.usedCount < c.maxUses),
@@ -977,6 +1009,21 @@ export function AdminDashboard({
     setEditingCodeMaxUses(c.maxUses);
     setEditingCodeDescription(c.description ?? "");
     setMessage(null);
+  }
+
+  async function handleCopyCode(id: string, code: string) {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopiedCodeId(id);
+      if (copyTimerRef.current) {
+        window.clearTimeout(copyTimerRef.current);
+      }
+      copyTimerRef.current = window.setTimeout(() => {
+        setCopiedCodeId(null);
+      }, 1500);
+    } catch {
+      setMessage("No se pudo copiar el código al portapapeles.");
+    }
   }
 
   async function handleSaveCodeEdit(c: AdminCodeRecord) {
@@ -2443,7 +2490,13 @@ export function AdminDashboard({
 
                   return (
                     <tr key={c.id}>
-                      <td className="px-4 py-3 font-mono text-xs font-bold">{c.code}</td>
+                      <td className="px-4 py-3 font-mono text-xs font-bold">
+                        <CodeValueCell
+                          code={c.code}
+                          copied={copiedCodeId === c.id}
+                          onCopy={() => void handleCopyCode(c.id, c.code)}
+                        />
+                      </td>
                       <td className="px-4 py-3 text-xs text-[var(--ink-muted)] whitespace-nowrap">
                         {new Date(c.createdAt).toLocaleDateString(
                           locale === "en" ? "en-US" : "es-ES",
@@ -2613,7 +2666,13 @@ export function AdminDashboard({
 
                         return (
                           <tr key={c.id}>
-                            <td className="px-4 py-3 font-mono text-xs font-bold">{c.code}</td>
+                            <td className="px-4 py-3 font-mono text-xs font-bold">
+                              <CodeValueCell
+                                code={c.code}
+                                copied={copiedCodeId === c.id}
+                                onCopy={() => void handleCopyCode(c.id, c.code)}
+                              />
+                            </td>
                             <td className="px-4 py-3 text-xs text-[var(--ink-muted)] whitespace-nowrap">
                               {new Date(c.createdAt).toLocaleDateString(
                                 locale === "en" ? "en-US" : "es-ES",

@@ -12,10 +12,8 @@ import { CartProvider } from "@/components/CartProvider";
 import { Navbar } from "@/components/Navbar";
 import { CartDrawer } from "@/components/CartDrawer";
 import { LanguageToggle } from "@/components/LanguageToggle";
-import {
-  COOKIE_CONSENT_NAME,
-  CookieConsentBanner,
-} from "@/components/CookieConsentBanner";
+import { COOKIE_CONSENT_NAME } from "@/lib/cookie-consent";
+import { CookieConsentBanner } from "@/components/CookieConsentBanner";
 
 const fraunces = Fraunces({
   variable: "--font-serif-display",
